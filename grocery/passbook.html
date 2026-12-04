@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Account Passbook</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&family=Noto+Sans+Tamil:wght@400;600&display=swap">
+<style>
+:root{--g:#1F6B4A;--g2:#164E36;--side:#163D2C;--bg:#F4F5F1;--line:#E1E6E2;--line2:#EEF1EE;--ink:#1C2420;--mut:#56625B;--warn:#8A4A06;--err:#8E1F1F;--soft:#EAF3EE}
+*{box-sizing:border-box}
+body{margin:0;font-family:Inter,'Noto Sans Tamil',system-ui,sans-serif;background:var(--bg);color:var(--ink);font-size:15px}
+header{background:var(--side);color:#fff;padding:16px;display:flex;justify-content:space-between;align-items:center;gap:10px}
+header b{font-size:18px}header span{font-size:12px;color:#A9C4B5;display:block}
+header button{height:36px;padding:0 12px;border:1px solid #3C6B55;background:transparent;color:#fff;border-radius:8px;font:inherit;font-size:13px}
+main{max-width:560px;margin:0 auto;padding:16px;display:flex;flex-direction:column;gap:14px}
+.card{background:#fff;border:1px solid var(--line);border-radius:12px;padding:16px;display:flex;flex-direction:column;gap:10px}
+.mut{color:var(--mut)}.small{font-size:13px}.bad{color:var(--err)}.good{color:var(--g)}.warn{color:var(--warn)}
+.big{font-size:34px;font-weight:700}
+.row{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+input{font:inherit;font-size:28px;letter-spacing:10px;text-align:center;height:60px;border:2px solid var(--g);border-radius:10px;width:100%}
+input:focus{outline:2px solid var(--g);outline-offset:2px}
+.btn{height:50px;border:0;border-radius:10px;background:var(--g);color:#fff;font:inherit;font-weight:700;font-size:16px;width:100%;cursor:pointer;text-decoration:none;display:flex;align-items:center;justify-content:center}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th{text-align:left;font-size:12px;color:var(--mut);font-weight:600;padding:8px 4px;border-bottom:1px solid var(--line)}
+td{padding:8px 4px;border-bottom:1px solid var(--line2);vertical-align:top}
+.num{text-align:right;white-space:nowrap}
+.foot{text-align:center;font-size:12px;color:var(--mut);padding:10px}
+</style>
+</head>
+<body>
+<header><div><b id="shop">Account Passbook</b><span id="shopSub">கணக்குப் புத்தகம்</span></div><button type="button" id="langBtn">தமிழ்</button></header>
+<main id="main"></main>
+<div class="foot" id="foot"></div>
+<script>
+'use strict';
+const T = {
+  en: {pin: 'Enter your PIN', pinHelp: 'Your shop gave you this PIN. Usually it is the last 4 digits of your phone number.', open: 'Open passbook', wrong: 'Wrong PIN. Please try again.', bad: 'This link is incomplete or damaged. Ask the shop to send it again.', bal: 'Balance due', none: 'Nothing due — thank you!', asof: 'As of', pts: 'Loyalty points', limit: 'Credit limit', date: 'Date', entry: 'Entry', cr: 'Credit', pd: 'Paid', b: 'Balance', pay: 'Pay by UPI', hist: 'Account history', locked: 'Too many wrong tries. Wait a minute and try again.', snap: 'This is a snapshot from the time the link was sent. Ask the shop for a fresh link any time.', live: 'Updated automatically by the shop.', offline: 'No internet. Please try again.', orders: 'Your orders', st: {new: 'Received', packed: 'Packed', delivered: 'Delivered', cancelled: 'Cancelled'}, shop: 'Order again'},
+  ta: {pin: 'உங்கள் PIN-ஐ உள்ளிடவும்', pinHelp: 'கடை கொடுத்த PIN. பொதுவாக உங்கள் தொலைபேசி எண்ணின் கடைசி 4 இலக்கங்கள்.', open: 'கணக்கைத் திற', wrong: 'தவறான PIN. மீண்டும் முயற்சிக்கவும்.', bad: 'இந்த இணைப்பு முழுமையாக இல்லை. கடையிடம் மீண்டும் அனுப்பச் சொல்லுங்கள்.', bal: 'நிலுவைத் தொகை', none: 'நிலுவை இல்லை — நன்றி!', asof: 'தேதி நிலவரம்', pts: 'புள்ளிகள்', limit: 'கடன் வரம்பு', date: 'தேதி', entry: 'விவரம்', cr: 'கடன்', pd: 'செலுத்தியது', b: 'நிலுவை', pay: 'UPI மூலம் செலுத்து', hist: 'கணக்கு வரலாறு', locked: 'பல தவறான முயற்சிகள். ஒரு நிமிடம் கழித்து முயற்சிக்கவும்.', snap: 'இது இணைப்பு அனுப்பிய நேரத்தின் நிலவரம். புதிய இணைப்புக்கு கடையைக் கேளுங்கள்.', live: 'கடை தானாகப் புதுப்பிக்கிறது.', offline: 'இணையம் இல்லை. மீண்டும் முயற்சிக்கவும்.', orders: 'உங்கள் ஆர்டர்கள்', st: {new: 'பெறப்பட்டது', packed: 'பேக் செய்யப்பட்டது', delivered: 'டெலிவரி ஆனது', cancelled: 'ரத்து'}, shop: 'மீண்டும் ஆர்டர்'}
+};
+let L = 'en', data = null, tries = 0, lockUntil = 0;
+const t = k => T[L][k] || T.en[k];
+const $ = s => document.querySelector(s);
+const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]));
+const money = n => '₹' + (Math.round((+n || 0) * 100) / 100).toLocaleString('en-IN', {minimumFractionDigits: 2, maximumFractionDigits: 2});
+const fmtDate = s => { const p = String(s).slice(0, 10).split('-').map(Number); return new Date(p[0], p[1] - 1, p[2]).toLocaleDateString(L === 'ta' ? 'ta-IN' : 'en-IN', {day: '2-digit', month: 'short', year: 'numeric'}); };
+const fmtShort = s => { const p = String(s).slice(0, 10).split('-').map(Number); return new Date(p[0], p[1] - 1, p[2]).toLocaleDateString(L === 'ta' ? 'ta-IN' : 'en-IN', {day: '2-digit', month: 'short'}); };
+const unb64u = s => { s = s.replace(/-/g, '+').replace(/_/g, '/'); while (s.length % 4) s += '='; return Uint8Array.from(atob(s), c => c.charCodeAt(0)); };
+async function readAll(stream) { const r = stream.getReader(), parts = []; let n = 0; for (;;) { const x = await r.read(); if (x.done) break; parts.push(x.value); n += x.value.length; } const o = new Uint8Array(n); let i = 0; parts.forEach(p => { o.set(p, i); i += p.length; }); return o; }
+const Q = new URLSearchParams(location.search), API = (Q.get('u') || '').replace(/\/+$/, ''), SHOP = Q.get('s') || '';
+const isLive = () => /^#l1\.[\w-]+\.[\w-]+$/.test(location.hash);
+async function unlock(pin) {
+  let parts = location.hash.replace(/^#/, '').split('.'), salt, iv, ct;
+  if (parts[0] === 'p1' && parts.length === 4) { salt = parts[1]; iv = parts[2]; ct = parts[3]; }
+  else if (parts[0] === 'l1' && parts.length === 3 && API && SHOP) {
+    let r; try { r = await fetch(API + '/p/' + encodeURIComponent(SHOP) + '/' + parts[1], {cache: 'no-store'}); } catch (e) { throw new Error('offline'); }
+    if (!r.ok) throw new Error('bad');
+    const d = (await r.json()).data.split('.'); salt = parts[2]; iv = d[0]; ct = d[1];
+  } else throw new Error('bad');
+  const base = await crypto.subtle.importKey('raw', new TextEncoder().encode(pin), 'PBKDF2', false, ['deriveKey']);
+  const key = await crypto.subtle.deriveKey({name: 'PBKDF2', salt: unb64u(salt), iterations: 250000, hash: 'SHA-256'}, base, {name: 'AES-GCM', length: 256}, false, ['decrypt']);
+  const pt = new Uint8Array(await crypto.subtle.decrypt({name: 'AES-GCM', iv: unb64u(iv)}, key, unb64u(ct)));
+  const body = pt.subarray(1);
+  const txt = pt[0] ? new TextDecoder().decode(await readAll(new ReadableStream({start(c) { c.enqueue(body); c.close(); }}).pipeThrough(new DecompressionStream('gzip')))) : new TextDecoder().decode(body);
+  return JSON.parse(txt);
+}
+function showPin(msg) {
+  const ok = /^#p1\.[^.]+\.[^.]+\.[^.]+$/.test(location.hash) || (isLive() && API && SHOP);
+  $('#main').innerHTML = ok ? `<form class="card" id="pinForm"><label for="pin"><b>${t('pin')}</b></label><input id="pin" type="password" inputmode="numeric" autocomplete="one-time-code" maxlength="6" autofocus>
+    <span class="small mut">${t('pinHelp')}</span>${msg ? `<span class="small bad" role="alert">${esc(msg)}</span>` : ''}<button class="btn" type="submit">${t('open')}</button></form>`
+    : `<div class="card"><span class="bad">${t('bad')}</span></div>`;
+  const f = $('#pinForm'); if (f) f.onsubmit = async e => {
+    e.preventDefault();
+    if (Date.now() < lockUntil) return showPin(t('locked'));
+    const btn = f.querySelector('button'); btn.disabled = true; btn.textContent = '…';
+    try { data = await unlock($('#pin').value.trim()); tries = 0; show(); }
+    catch (err) { tries++; if (tries >= 5) { lockUntil = Date.now() + 60000; tries = 0; } showPin(err.message === 'bad' ? t('bad') : err.message === 'offline' ? t('offline') : t('wrong')); }
+  };
+}
+function show() {
+  const d = data, s = d.s || {};
+  $('#shop').textContent = s.n || 'Passbook'; $('#shopSub').textContent = s.t || 'கணக்குப் புத்தகம்';
+  const upi = s.u && d.bal > 0 ? `upi://pay?pa=${encodeURIComponent(s.u)}&pn=${encodeURIComponent(s.n || '')}&am=${(+d.bal).toFixed(2)}&cu=INR&tn=${encodeURIComponent('Balance ' + (d.c.n || ''))}` : '';
+  $('#main').innerHTML = `<div class="card"><div class="row"><div><b>${esc(d.c.n)}</b><div class="small mut">${esc(d.c.p || '')}</div></div><span class="small mut">${t('asof')} ${fmtDate(d.at)} ${esc(String(d.at).slice(11, 16))}</span></div>
+    <div><div class="small mut">${t('bal')}</div><div class="big ${d.bal > 0 ? 'warn' : 'good'}">${money(d.bal)}</div>${d.bal <= 0 ? `<div class="good">${t('none')}</div>` : ''}</div>
+    ${d.pts != null ? `<div class="row"><span>${t('pts')}</span><b>${d.pts}</b></div>` : ''}${d.lim ? `<div class="row"><span>${t('limit')}</span><span>${money(d.lim)}</span></div>` : ''}
+    ${upi ? `<a class="btn" href="${esc(upi)}">${t('pay')} ${money(d.bal)}</a>` : ''}</div>
+    <div class="card"><b>${t('hist')}</b><div style="overflow-x:auto"><table><thead><tr><th>${t('date')}</th><th>${t('entry')}</th><th class="num">${t('cr')}</th><th class="num">${t('pd')}</th><th class="num">${t('b')}</th></tr></thead><tbody>
+    ${(d.rows || []).slice().reverse().map(r => `<tr><td class="mut" style="white-space:nowrap">${fmtShort(r[0])}</td><td>${esc(r[1])}</td><td class="num">${r[2] ? money(r[2]) : ''}</td><td class="num good">${r[3] ? money(r[3]) : ''}</td><td class="num"><b>${money(r[4])}</b></td></tr>`).join('')}</tbody></table></div></div>
+    ${d.orders && d.orders.length ? `<div class="card"><b>${t('orders')}</b><table><tbody>${d.orders.slice().reverse().map(o => `<tr><td>#${o[0]}</td><td class="mut">${fmtShort(o[1])}</td><td><b>${esc((t('st') || {})[o[2]] || o[2])}</b></td><td class="num">${money(o[3])}</td></tr>`).join('')}</tbody></table></div>` : ''}
+    ${d.shop ? `<a class="btn" href="${esc(d.shop)}">${t('shop')}</a>` : ''}
+    <p class="small mut">${isLive() ? t('live') : t('snap')}</p>`;
+  $('#foot').innerHTML = [s.n, s.a, s.p].filter(Boolean).map(esc).join(' · ');
+}
+$('#langBtn').onclick = () => { L = L === 'en' ? 'ta' : 'en'; document.documentElement.lang = L; $('#langBtn').textContent = L === 'en' ? 'தமிழ்' : 'English'; data ? show() : showPin(); };
+window.addEventListener('hashchange', () => { data = null; showPin(); });
+showPin();
+</script>
+</body>
+</html>

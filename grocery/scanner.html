@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#163D2C">
+<title>Phone Scanner</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&family=Noto+Sans+Tamil:wght@400;600&display=swap">
+<style>
+:root{--g:#1F6B4A;--side:#163D2C;--bg:#F4F5F1;--line:#E1E6E2;--mut:#56625B;--err:#8E1F1F}
+*{box-sizing:border-box}
+body{margin:0;font-family:Inter,'Noto Sans Tamil',system-ui,sans-serif;background:var(--bg);color:#1C2420}
+header{background:var(--side);color:#fff;padding:12px 16px;display:flex;justify-content:space-between;align-items:center;gap:10px}
+header b{font-size:17px;display:block}header span{font-size:12px;color:#A9C4B5}
+main{max-width:520px;margin:0 auto;padding:12px 14px 30px;display:flex;flex-direction:column;gap:12px}
+.vid{position:relative;border-radius:14px;overflow:hidden;background:#000;aspect-ratio:4/3}
+video{width:100%;height:100%;object-fit:cover;display:block}
+.aim{position:absolute;left:12%;right:12%;top:38%;height:24%;border:3px solid rgba(255,255,255,.85);border-radius:10px;box-shadow:0 0 0 999px rgba(0,0,0,.25)}
+.flash{position:absolute;inset:0;background:rgba(46,139,87,.45);opacity:0;transition:opacity .25s}
+.flash.on{opacity:1;transition:none}
+.btn{height:50px;border:0;border-radius:12px;background:var(--g);color:#fff;font:inherit;font-weight:700;font-size:16px;cursor:pointer;padding:0 16px}
+.btn.ghost{background:#fff;color:var(--g);border:2px solid var(--g)}
+.row{display:flex;gap:8px;align-items:center}
+.card{background:#fff;border:1px solid var(--line);border-radius:12px;padding:12px 14px;display:flex;flex-direction:column;gap:8px}
+input{font:inherit;height:50px;border:1px solid #C9D2CC;border-radius:10px;padding:0 12px;font-size:18px;flex:1;min-width:0;font-family:monospace}
+.st{font-size:14px}.ok{color:var(--g);font-weight:700}.bad{color:var(--err);font-weight:700}.mut{color:var(--mut);font-size:13px}
+ul{list-style:none;margin:0;padding:0}li{display:flex;justify-content:space-between;padding:7px 0;border-bottom:1px solid #EEF1EE;font-family:monospace;font-size:15px}
+button:focus,input:focus{outline:3px solid #E0A526;outline-offset:2px}
+header .ok{color:#8FE0B0}header .bad{color:#FFB4B4}
+</style>
+</head>
+<body>
+<header><div><b>Phone scanner</b><span id="to">ஸ்கேனர்</span></div><span id="net" class="st">…</span></header>
+<main id="main"></main>
+<script>
+'use strict';
+const KEY = 'grocery_scanner', $ = s => document.querySelector(s);
+const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'})[c]);
+const unb64u = s => { s = s.replace(/-/g, '+').replace(/_/g, '/'); while (s.length % 4) s += '='; const b = atob(s), u = new Uint8Array(b.length); for (let i = 0; i < b.length; i++) u[i] = b.charCodeAt(i); return u; };
+let C = null; try { C = JSON.parse(localStorage.getItem(KEY) || 'null'); } catch (e) {}
+const m = location.hash.match(/setup=([A-Za-z0-9_-]+)/);
+if (m) { try { const c = JSON.parse(new TextDecoder().decode(unb64u(m[1]))); if (c.url && c.token && c.shop && c.to) { C = c; localStorage.setItem(KEY, JSON.stringify(c)); } } catch (e) {} history.replaceState(null, '', location.pathname); }
+let stream = null, running = false, last = '', lastT = 0, sent = [], ac = null, reader = null;
+function beep(ok) { try { ac = ac || new (window.AudioContext || window.webkitAudioContext)(); const o = ac.createOscillator(), g = ac.createGain(); o.frequency.value = ok ? 1200 : 200; g.gain.value = 0.1; o.connect(g); g.connect(ac.destination); o.start(); o.stop(ac.currentTime + (ok ? 0.07 : 0.3)); } catch (e) {} }
+async function post(body) {
+  const r = await fetch(C.url.replace(/\/+$/, '') + '/q/' + encodeURIComponent(C.shop), {method: 'POST', headers: {'Authorization': 'Bearer ' + C.token, 'Content-Type': 'application/json'}, body: JSON.stringify(Object.assign({to: C.to}, body))});
+  if (!r.ok) throw new Error(r.status === 401 ? 'Access token not accepted — pair again' : r.status === 404 ? 'Update the sync server (see README)' : 'Server error ' + r.status);
+  return r.json();
+}
+function net(ok, msg) { const n = $('#net'); n.className = 'st ' + (ok ? 'ok' : 'bad'); n.textContent = msg; }
+async function send(code) {
+  code = String(code || '').replace(/^\][A-Za-z][0-9A-Za-z]/, '').replace(/[^\x20-\x7E]/g, '').trim(); if (!code) return;
+  if (code === last && Date.now() - lastT < 2500) return; last = code; lastT = Date.now();
+  const f = $('.flash'); if (f) { f.classList.add('on'); setTimeout(() => f.classList.remove('on'), 120); }
+  try { if (navigator.vibrate) navigator.vibrate(60); } catch (e) {}
+  const item = {code: code, at: new Date().toLocaleTimeString('en-IN', {hour: '2-digit', minute: '2-digit', second: '2-digit'}), ok: null}; sent.unshift(item); sent = sent.slice(0, 15); list();
+  try { await post({code: code}); item.ok = true; beep(true); net(true, 'Connected'); } catch (e) { item.ok = false; beep(false); net(false, e.message); }
+  list();
+}
+function list() { const u = $('#list'); if (u) u.innerHTML = sent.map(x => `<li><span>${esc(x.code)}</span><span class="${x.ok ? 'ok' : x.ok === false ? 'bad' : 'mut'}">${x.ok ? '✓ sent' : x.ok === false ? 'not sent' : '…'} ${esc(x.at)}</span></li>`).join('') || '<li class="mut">Nothing scanned yet</li>'; }
+async function start() {
+  if (running) return; const v = $('#v');
+  try { stream = await navigator.mediaDevices.getUserMedia({video: {facingMode: 'environment', width: {ideal: 1280}, height: {ideal: 720}}}); }
+  catch (e) { $('#msg').innerHTML = '<span class="bad">Camera not allowed.</span> Allow camera for this page in the browser settings, then tap Start.'; return; }
+  v.srcObject = stream; try { await v.play(); } catch (e) {} running = true; $('#go').textContent = 'Stop camera'; $('#msg').textContent = 'Point at a barcode — it is sent to the counter automatically.';
+  let fm = []; try { if ('BarcodeDetector' in window && BarcodeDetector.getSupportedFormats) fm = await BarcodeDetector.getSupportedFormats(); } catch (e) {}
+  if (fm.length) { const det = new BarcodeDetector(); const loop = async () => { if (!running) return; try { const r = await det.detect(v); if (r.length) send(r[0].rawValue); } catch (e) {} setTimeout(loop, 200); }; return loop(); }
+  try {
+    if (typeof ZXing === 'undefined') await new Promise((res, rej) => { const s = document.createElement('script'); s.src = 'zxing.min.js'; s.onload = res; s.onerror = () => { const t = document.createElement('script'); t.src = 'https://cdn.jsdelivr.net/npm/@zxing/library@0.21.3/umd/index.min.js'; t.onload = res; t.onerror = rej; document.head.appendChild(t); }; document.head.appendChild(s); });
+    reader = new ZXing.BrowserMultiFormatReader(); reader.decodeFromStream(stream, v, r => { if (r && running) send(r.getText()); });
+  } catch (e) { $('#msg').innerHTML = '<span class="bad">Could not start the barcode reader.</span> Check the internet connection.'; }
+}
+function stop() { running = false; try { if (reader) reader.reset(); } catch (e) {} reader = null; if (stream) stream.getTracks().forEach(t => t.stop()); stream = null; $('#go').textContent = 'Start camera'; }
+async function torch() { try { const t = stream && stream.getVideoTracks()[0]; if (!t) return; const on = !t._torch; await t.applyConstraints({advanced: [{torch: on}]}); t._torch = on; } catch (e) { $('#msg').textContent = 'This phone does not allow the torch from the browser.'; } }
+if (!C) $('#main').innerHTML = '<div class="card"><b>Not paired yet</b><span>On the billing computer open <b>Settings → Barcode scanner → Phone as scanner</b> and scan the QR code with this phone.</span></div>';
+else {
+  $('#to').textContent = '→ ' + (C.name || 'Counter');
+  $('#main').innerHTML = `<div class="vid"><video id="v" playsinline muted></video><div class="aim"></div><div class="flash"></div></div>
+    <div class="row"><button class="btn" id="go" type="button" style="flex:1">Start camera</button><button class="btn ghost" type="button" id="tor" aria-label="Torch">🔦</button></div>
+    <div class="st mut" id="msg">Tap Start camera. Keep this screen open while billing.</div>
+    <div class="card"><b>Type a barcode or code</b><div class="row"><input id="man" inputmode="numeric" placeholder="e.g. 8901234567890" autocomplete="off"><button class="btn" type="button" id="snd">Send</button></div></div>
+    <div class="card"><b>Sent to the counter</b><ul id="list"></ul></div>`;
+  $('#go').onclick = () => running ? stop() : start(); $('#tor').onclick = torch;
+  $('#snd').onclick = () => { const i = $('#man'); send(i.value); i.value = ''; i.focus(); };
+  $('#man').onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); $('#snd').click(); } };
+  list();
+  const ping = () => post({ping: 1}).then(() => net(true, 'Connected')).catch(e => net(false, e.message));
+  ping(); setInterval(() => { if (document.visibilityState !== 'hidden') ping(); }, 8000);
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') stop(); });
+  try { if (navigator.wakeLock) navigator.wakeLock.request('screen').catch(() => {}); } catch (e) {}
+}
+</script>
+</body>
+</html>

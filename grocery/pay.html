@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Pay by UPI</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&family=Noto+Sans+Tamil:wght@400;600&display=swap">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js"></script>
+<style>
+:root{--g:#1F6B4A;--side:#163D2C;--bg:#F4F5F1;--line:#E1E6E2;--mut:#56625B}
+*{box-sizing:border-box}
+body{margin:0;font-family:Inter,'Noto Sans Tamil',system-ui,sans-serif;background:var(--bg);color:#1C2420}
+header{background:var(--side);color:#fff;padding:16px;text-align:center}header b{font-size:19px;display:block}header span{font-size:13px;color:#A9C4B5}
+main{max-width:440px;margin:0 auto;padding:18px 16px;display:flex;flex-direction:column;gap:14px}
+.card{background:#fff;border:1px solid var(--line);border-radius:14px;padding:18px;display:flex;flex-direction:column;gap:10px;text-align:center}
+.amt{font-size:44px;font-weight:700}.mut{color:var(--mut);font-size:14px}
+.btn{display:flex;align-items:center;justify-content:center;height:56px;border-radius:12px;background:var(--g);color:#fff;font-weight:700;font-size:18px;text-decoration:none;border:0;font-family:inherit;cursor:pointer}
+.btn.ghost{background:#fff;color:var(--g);border:2px solid var(--g);font-size:15px;height:46px}
+.btn:focus,a:focus{outline:3px solid #E0A526;outline-offset:2px}
+#qr{width:220px;margin:0 auto}
+</style>
+</head>
+<body>
+<header><b id="shop">Pay by UPI</b><span>UPI மூலம் செலுத்தவும்</span></header>
+<main id="main"></main>
+<script>
+'use strict';
+const P = {}; location.hash.replace(/^#/, '').split('&').forEach(kv => { const i = kv.indexOf('='); if (i > 0) P[kv.slice(0, i)] = decodeURIComponent(kv.slice(i + 1)); });
+const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'})[c]);
+const am = (+P.am || 0).toFixed(2), ok = /^[\w.\-]{2,}@[\w.\-]{2,}$/.test(P.pa || '') && +am > 0;
+if (!ok) document.getElementById('main').innerHTML = '<div class="card"><b>This payment link is not complete.</b><span class="mut">Please ask the shop to send it again.</span></div>';
+else {
+  document.getElementById('shop').textContent = P.pn || 'Pay by UPI';
+  const upi = `upi://pay?pa=${encodeURIComponent(P.pa)}&pn=${encodeURIComponent(P.pn || '')}&am=${am}&cu=INR&tn=${encodeURIComponent(P.tn || '')}`;
+  document.getElementById('main').innerHTML = `<div class="card"><span class="mut">${esc(P.tn || 'Amount to pay')}</span><div class="amt">₹${esc(am)}</div><span class="mut">to ${esc(P.pn || '')}</span>
+    <a class="btn" href="${esc(upi)}">Pay with GPay / PhonePe / Paytm</a><span class="mut">Opens your UPI app with the amount filled in. Check the name before you pay.</span></div>
+    <div class="card"><b>Paying from another phone?</b><div id="qr"></div><span class="mut">Scan this code with any UPI app</span>
+    <span>UPI ID: <b>${esc(P.pa)}</b></span><button class="btn ghost" type="button" id="copy">Copy UPI ID</button></div>`;
+  try { const q = qrcode(0, 'M'); q.addData(upi); q.make(); document.getElementById('qr').innerHTML = q.createSvgTag({cellSize: 5, margin: 2, scalable: true}); } catch (e) { document.getElementById('qr').textContent = ''; }
+  document.getElementById('copy').onclick = () => { try { navigator.clipboard.writeText(P.pa); document.getElementById('copy').textContent = 'Copied'; } catch (e) {} };
+}
+</script>
+</body>
+</html>
