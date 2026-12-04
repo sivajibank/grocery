@@ -255,6 +255,36 @@ async function weekPic() {
 }
 function gone() { store.set(CK, null); idb.set(CK + ':stay', null); idb.set(CK + ':bio', null); D = null; rkey = null; clearInterval(timer); pcScreen(t('gone')); }
 
+Object.assign(W.en, {allStock: 'All stock', allCat: 'All categories', fAll: 'All', fLow: 'Low', fOut: 'Out', sName: 'Name', sLow: 'Stock low → high', sVal: 'Value high → low', items2: 'items', valW: 'value', price: 'price'});
+Object.assign(W.ta, {allStock: 'முழு இருப்பு', allCat: 'எல்லா வகைகளும்', fAll: 'எல்லாம்', fLow: 'குறைவு', fOut: 'இல்லை', sName: 'பெயர்', sLow: 'இருப்பு குறைவு முதலில்', sVal: 'மதிப்பு அதிகம் முதலில்', items2: 'பொருட்கள்', valW: 'மதிப்பு', price: 'விலை'});
+let stQ = '', stCat = '', stF = 'all', stSort = 'name';
+function stockRows() {
+  const q = stQ.trim().toLowerCase(), P = (D.prods || []).filter(p => (!stCat || p[5] === stCat) && (!q || (p[0] + ' ' + p[1]).toLowerCase().indexOf(q) >= 0)
+    && (stF === 'all' || (stF === 'out' ? p[2] <= 0 : p[2] > 0 && p[7] > 0 && p[2] <= p[7])));
+  const nm = p => (L === 'ta' && p[1]) || p[0];
+  P.sort(stSort === 'low' ? (a, b) => a[2] - b[2] : stSort === 'val' ? (a, b) => (b[6] || 0) - (a[6] || 0) : (a, b) => nm(a).localeCompare(nm(b)));
+  const tot = P.reduce((a, p) => a + (p[6] || 0), 0);
+  return `<div class="row small" style="padding:6px 0"><span class="mut">${P.length} ${t('items2')}</span><b>${t('valW')} ${money(tot)}</b></div><div class="list">${P.slice(0, 600).map(p => `<div><span style="min-width:0;flex:1"><b>${esc(nm(p))}</b><div class="small mut">${esc(L === 'ta' && p[1] ? p[0] : p[1] || '')}${p[5] ? ' · ' + esc(p[5]) : ''} · ${t('price')} ${money(p[4])}</div></span><span style="text-align:right;white-space:nowrap"><b class="${p[2] <= 0 ? 'bad' : p[7] > 0 && p[2] <= p[7] ? 'warn' : 'good'}">${esc(p[2])} ${esc(p[3])}</b><div class="small mut">${money(p[6])}</div></span></div>`).join('') || `<div>${t('noRes')}</div>`}</div>${P.length > 600 ? '<p class="small mut">…</p>' : ''}`;
+}
+const _stockV0 = stockV;
+stockV = function () {
+  const h = _stockV0(); if (!D.prods) return h;
+  const cats = [...new Set(D.prods.map(p => p[5]).filter(Boolean))].sort();
+  return h + `<div class="card"><h3>📦 ${t('allStock')}</h3>
+    <input class="f" id="stQ" placeholder="🔍 ${esc(L === 'ta' ? 'பொருளைத் தேடுங்கள்…' : 'Search item…')}" value="${esc(stQ)}" autocomplete="off">
+    <div class="row" style="margin-top:8px;gap:6px;flex-wrap:wrap">${[['all', 'fAll'], ['low', 'fLow'], ['out', 'fOut']].map(x => `<button type="button" class="btn sm ${stF === x[0] ? 'pri' : ''}" data-stf="${x[0]}">${t(x[1])}</button>`).join('')}
+      <select id="stCat" class="f" style="flex:1;min-width:140px;padding:8px;font-size:.9rem"><option value="">${t('allCat')}</option>${cats.map(c => `<option ${c === stCat ? 'selected' : ''}>${esc(c)}</option>`).join('')}</select>
+      <select id="stSort" class="f" style="flex:1;min-width:140px;padding:8px;font-size:.9rem">${[['name', 'sName'], ['low', 'sLow'], ['val', 'sVal']].map(x => `<option value="${x[0]}" ${stSort === x[0] ? 'selected' : ''}>${t(x[1])}</option>`).join('')}</select></div>
+    <div id="stList">${stockRows()}</div></div>`;
+};
+function stockWire() {
+  const q = $('#stQ'); if (!q) return;
+  q.oninput = () => { stQ = q.value; $('#stList').innerHTML = stockRows(); };
+  $('#stCat').onchange = e => { stCat = e.target.value; $('#stList').innerHTML = stockRows(); };
+  $('#stSort').onchange = e => { stSort = e.target.value; $('#stList').innerHTML = stockRows(); };
+  document.querySelectorAll('[data-stf]').forEach(b => b.onclick = () => { stF = b.dataset.stf; render(); });
+}
+
 const TABS = [['home', '🏠'], ['search', '🔍'], ['dues', '💰'], ['stock', '📦'], ['rep', '📊'], ['staff', '👥']];
 function render() {
   applyTheme();
@@ -265,6 +295,7 @@ function render() {
   $('#main').innerHTML = stale + ({home: home, search: searchV, dues: duesV, stock: stockV, rep: repV, staff: staffV})[tab]() + `<p class="small mut" style="text-align:center">${t('ago')}</p>`;
   if ($('#daySel')) $('#daySel').onchange = e => { day = e.target.value; render(); };
   if ($('#bWeek')) $('#bWeek').onclick = weekPic;
+  stockWire();
   document.querySelectorAll('[data-tab]').forEach(b => b.onclick = () => { tab = b.dataset.tab; render(); scrollTo(0, 0); });
   document.querySelectorAll('[data-go]').forEach(b => b.onclick = () => { tab = b.dataset.go; render(); scrollTo(0, 0); });
   const s = $('#sq'); if (s) { s.oninput = () => { sq = s.value; const r = document.createElement('div'); r.innerHTML = searchV(); $('#sres').innerHTML = r.querySelector('#sres').innerHTML; }; if (tab === 'search' && !sq) s.focus(); }
