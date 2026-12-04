@@ -37,7 +37,7 @@ table{width:100%;border-collapse:collapse}td,th{padding:8px 6px;border-bottom:1p
 .shake{animation:sh .4s}@keyframes sh{20%,60%{transform:translateX(-8px)}40%,80%{transform:translateX(8px)}}
 .live{display:inline-flex;align-items:center;gap:6px;font-size:.78rem;font-weight:700;padding:4px 10px;border-radius:20px;background:rgba(255,255,255,.2)}.live:before{content:'';width:8px;height:8px;border-radius:50%;background:#bef264}
 .foot{text-align:center;font-size:.78rem;color:var(--mut)}
-@media print{header,.noprint,.pay,.tabs,.tools{display:none!important}body{background:#fff}.card{box-shadow:none;border:1px solid #ddd}.hero{background:#fff;color:#000}.bill{break-inside:avoid}details{display:block}details>*{display:block}}
+@media print{header,.noprint,.pay,.tabs,.tools{display:none!important}.printhead{display:block!important}body.one main>*:not(.card:has(.only)){display:none!important}body.one .card:has(.only) .bill:not(.only),body.one .card:has(.only) .printhead{display:none!important}body{background:#fff}.card{box-shadow:none;border:1px solid #ddd}.hero{background:#fff;color:#000}.bill{break-inside:avoid}details{display:block}details>*{display:block}}
 </style>
 </head>
 <body>
@@ -70,9 +70,13 @@ async function pinParts(pin, salt) {
 async function unwrapRK(wk, wrap) { const p = wk.split('.'); const raw = await crypto.subtle.decrypt({name: 'AES-GCM', iv: ub(p[0])}, wrap, ub(p[1])); return crypto.subtle.importKey('raw', raw, {name: 'AES-GCM'}, false, ['decrypt']); }
 
 const Q = new URLSearchParams(location.search), API = (Q.get('u') || '').replace(/\/+$/, ''), H = location.hash.replace(/^#/, '').split('.');
-const MODE = H[0] === 'g1' && H.length === 3 && /^https:\/\//.test(API) ? 'g1' : H[0] === 'p1' && H.length === 4 ? 'p1' : H[0] === 'l1' ? 'old' : 'bad';
+const MODE = H[0] === 'g1' && (H.length === 3 || H.length === 4) && /^https:\/\//.test(API) ? 'g1' : H[0] === 'g2' && H.length === 3 && /^https:\/\//.test(API) ? 'g2' : H[0] === 'p1' && H.length === 4 ? 'p1' : H[0] === 'l1' ? 'old' : 'bad';
+const ONCE = MODE === 'g1' && H[3] === '1', LIVE = MODE === 'g1' || MODE === 'g2';
 const ID = H[1] || '', SALT = H[2] || '', CK = 'pb:' + ID;
 const store = {get(k) { try { return JSON.parse(localStorage.getItem(k) || 'null'); } catch (e) { return null; } }, set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }};
+const kdb = (() => { let P; const db = () => P || (P = new Promise((res, rej) => { const r = indexedDB.open('passbook', 1); r.onupgradeneeded = () => r.result.createObjectStore('k'); r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); }));
+  return {async get(k) { try { const d = await db(); return await new Promise(res => { const q = d.transaction('k').objectStore('k').get(k); q.onsuccess = () => res(q.result || null); q.onerror = () => res(null); }); } catch (e) { return null; } },
+    async set(k, v) { try { const d = await db(); await new Promise(res => { const tx = d.transaction('k', 'readwrite'); v == null ? tx.objectStore('k').delete(k) : tx.objectStore('k').put(v, k); tx.oncomplete = res; tx.onerror = res; }); } catch (e) {} }}; })();
 let data = null, pin = '', busy = false, rkey = null, offline = false, tab = 'bills', more = false;
 
 function fmtWait(s) { const m = Math.ceil(s / 60); return m >= 60 ? Math.round(m / 60) + (L === 'ta' ? ' மணி நேரம்' : ' hour(s)') : m + (L === 'ta' ? ' நிமிடம்' : ' min'); }
@@ -103,11 +107,11 @@ async function tryPin() {
     try { r = await fetch(API + '/k/' + ID, {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({v: P.v}), cache: 'no-store'}); j = await r.json(); }
     catch (e) {   // offline: open the last saved copy with the PIN
       const c = store.get(CK); if (!c) throw new Error(t('net'));
-      try { rkey = await unwrapRK(c.wk, P.wrap); data = await openSealed(rkey, c.ct); offline = true; busy = false; return show(); } catch (x) { throw new Error(t('wrong')); }
+      try { rkey = await unwrapRK(c.wk, P.wrap); data = await openSealed(rkey, c.ct); offline = true; busy = false; show(); return loadShop(); } catch (x) { throw new Error(t('wrong')); }
     }
     if (r.ok) {
       rkey = await unwrapRK(j.wk, P.wrap); const rr = await fetch(API + '/r/' + j.rec, {cache: 'no-store'}); const ct = await rr.text();
-      data = await openSealed(rkey, ct); store.set(CK, {wk: j.wk, rec: j.rec, ct: ct}); store.set(CK + ':lock', null); offline = false; busy = false; return show();
+      data = await openSealed(rkey, ct); store.set(CK, {wk: j.wk, rec: j.rec, ct: ct}); store.set(CK + ':lock', null); offline = false; busy = false; if (ONCE) await kdb.set(CK, {k: rkey, rec: j.rec}); show(); return loadShop();
     }
     if (j.error === 'wait') { store.set(CK + ':lock', {until: Date.now() + j.wait * 1000}); throw new Error(t('wait')(fmtWait(j.wait))); }
     if (j.error === 'locked') { store.set(CK + ':lock', {dead: 1}); throw new Error(t('locked')); }
@@ -122,46 +126,106 @@ async function openP1(p) {   // older link that carries a saved copy
   try { return await openSealed(key, H[2] + '.' + H[3]); } catch (e) { throw new Error(t('wrong')); }
 }
 async function refresh() {
-  if (MODE !== 'g1' || !rkey) return;
-  try { const c = store.get(CK); const rr = await fetch(API + '/r/' + c.rec, {cache: 'no-store'}); if (!rr.ok) throw 0; const ct = await rr.text(); data = await openSealed(rkey, ct); c.ct = ct; store.set(CK, c); offline = false; show(); } catch (e) { offline = true; show(); }
+  if (!LIVE || !rkey) return;
+  try { const c = store.get(CK); const rr = await fetch(API + '/r/' + c.rec, {cache: 'no-store'}); if (!rr.ok) throw 0; const ct = await rr.text(); data = await openSealed(rkey, ct); c.ct = ct; store.set(CK, c); offline = false; show(); loadShop(); } catch (e) { offline = true; show(); }
 }
 function upi(app, amt) {
   const s = data.s, q = `pa=${encodeURIComponent(s.u)}&pn=${encodeURIComponent(s.n || '')}&am=${(+amt).toFixed(2)}&cu=INR&tn=${encodeURIComponent('Passbook ' + (data.c.n || ''))}`;
   const ios = /iPhone|iPad/.test(navigator.userAgent);
   return {gp: (ios ? 'gpay://upi/pay?' : 'tez://upi/pay?') + q, pp: 'phonepe://pay?' + q, pt: 'paytmmp://pay?' + q, up: 'upi://pay?' + q}[app];
 }
+const TX = {
+  en: {b: (n, k) => `Bill #${n} (${k} items)`, p: (m, r) => `Paid by ${m}${r ? ' · Receipt ' + r : ''}`, r: (cn, b) => `Return CN${cn} (bill #${b})`, o: () => 'Opening balance', fee: () => 'Late fee', settle: () => 'Settled'},
+  ta: {b: (n, k) => `பில் #${n} (${k} பொருட்கள்)`, p: (m, r) => `${({CASH: 'ரொக்கம்', UPI: 'UPI', CARD: 'கார்டு', CHEQUE: 'காசோலை', BANK: 'வங்கி'})[m] || m} மூலம் செலுத்தியது${r ? ' · ரசீது ' + r : ''}`, r: (cn, b) => `திருப்பம் CN${cn} (பில் #${b})`, o: () => 'பழைய பாக்கி', fee: () => 'தாமதக் கட்டணம்', settle: () => 'தீர்வு'}
+};
+Object.assign(T.en, {due: d => `Please pay by ${d}`, late: d => `Payment was due on ${d}`, promise: 'as you promised', ptsV: 'worth', prices: "Today's prices", pq: 'Search item…', orderT: 'Order on WhatsApp', again: 'Order again', usual: 'My usual list', write: 'Write your order', writeP: 'e.g. 1 kg sugar, தக்காளி அரை கிலோ…', send: 'Send to shop', paidQ: 'I have paid', ref: 'UPI reference no. (12 digits)', paidMsg: (n, a, r) => `Vanakkam, I (${n}) paid ₹${a} by UPI.\nUPI ref: ${r}\nPlease update my passbook. Thank you!`, orderMsg: n => `Vanakkam, order from ${n} (passbook):`, all: 'All months', period: 'Statement', open: 'Opening balance', close: 'Closing balance', thisBill: 'Print this bill', noPrices: 'No prices today'});
+Object.assign(T.ta, {due: d => `${d}-க்குள் செலுத்தவும்`, late: d => `${d} அன்று செலுத்த வேண்டியது — தாமதம்`, promise: 'நீங்கள் உறுதியளித்தபடி', ptsV: 'மதிப்பு', prices: 'இன்றைய விலை', pq: 'பொருளைத் தேடுங்கள்…', orderT: 'வாட்ஸ்அப்பில் ஆர்டர்', again: 'மீண்டும் ஆர்டர்', usual: 'என் வழக்கமான பட்டியல்', write: 'உங்கள் ஆர்டரை எழுதுங்கள்', writeP: 'எ.கா. சர்க்கரை 1 கிலோ, தக்காளி அரை கிலோ…', send: 'கடைக்கு அனுப்பு', paidQ: 'நான் செலுத்திவிட்டேன்', ref: 'UPI குறிப்பு எண் (12 இலக்கம்)', paidMsg: (n, a, r) => `வணக்கம், நான் (${n}) UPI மூலம் ₹${a} செலுத்தினேன்.\nUPI குறிப்பு: ${r}\nஎன் பாஸ்புக்கில் பதிவு செய்யவும். நன்றி!`, orderMsg: n => `வணக்கம், ${n} ஆர்டர் (பாஸ்புக்):`, all: 'எல்லா மாதங்களும்', period: 'கணக்கு அறிக்கை', open: 'தொடக்க பாக்கி', close: 'இறுதி பாக்கி', thisBill: 'இந்த பில் அச்சு', noPrices: 'இன்று விலை இல்லை'});
+let SH = null, month = '', pq = '', payOpen = false;
+async function loadShop() {
+  if (!data || !data.sh || !LIVE) return; const k = 'pbsh:' + data.sh.r;
+  try { const key = await crypto.subtle.importKey('raw', ub(data.sh.k), {name: 'AES-GCM'}, false, ['decrypt']);
+    let ct = null; try { const r = await fetch(API + '/r/' + data.sh.r, {cache: 'no-store'}); if (r.ok) { ct = await r.text(); store.set(k, ct); } } catch (e) {}
+    ct = ct || store.get(k); if (ct) { SH = await openSealed(key, ct); show(); } } catch (e) {}
+}
+const rowTxt = r => { const x = r[5], F = TX[L]; if (!x) return r[1]; return x[0] === 'b' ? F.b(x[1], x[2]) : x[0] === 'p' ? F.p(String(x[1]).toUpperCase(), x[2]) : x[0] === 'r' ? F.r(x[1], x[2]) : x[0] === 'o' ? F.o() : x[0] === 'c' ? (L === 'ta' ? F[x[1]]() : x[2]) : x[1] || r[1]; };
+const monName = m => new Date(m + '-01T00:00:00').toLocaleDateString(L === 'ta' ? 'ta-IN' : 'en-IN', {month: 'long', year: 'numeric'});
+const shopWA = () => String((data.s || {}).w || (data.s || {}).p || '').replace(/\D/g, '').slice(-10);
+function waShop(text) { const w = shopWA(); if (!w) return; window.open('https://wa.me/91' + w + '?text=' + encodeURIComponent(text), '_blank'); }
 function show() {
   const d = data, s = d.s || {}, bal = +d.bal || 0;
   $('#shop').textContent = (L === 'ta' && s.t) || s.n || 'Passbook'; $('#shopSub').textContent = L === 'ta' ? (s.n || 'கணக்குப் புத்தகம்') : 'Account passbook';
-  const rows = (d.rows || []).slice().reverse(), bills = (d.bills || []).slice().reverse();
+  const months = [...new Set((d.rows || []).map(r => String(r[0]).slice(0, 7)).concat((d.bills || []).map(b => String(b[1]).slice(0, 7))))].sort().reverse();
+  if (month && months.indexOf(month) < 0) month = '';
+  const inM = x => !month || String(x).slice(0, 7) === month;
+  const allRows = d.rows || [], rows = allRows.filter(r => inM(r[0])).slice().reverse(), bills = (d.bills || []).filter(b => inM(b[1])).slice().reverse();
+  const before = month ? allRows.filter(r => String(r[0]).slice(0, 7) < month) : [], openB = before.length ? before[before.length - 1][4] : 0, inR = allRows.filter(r => inM(r[0])), closeB = inR.length ? inR[inR.length - 1][4] : openB;
   const dir = s.m || (s.a ? 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(s.n + ' ' + s.a) : '');
-  const ph = String(s.p || '').replace(/\D/g, '').slice(-10);
-  $('#main').innerHTML = `<div class="card hero"><div class="row"><div><b style="font-size:1.15rem">${esc(d.c.n)}</b><div class="small">${esc(d.c.p || '')}</div></div><span class="live">${offline ? '⚠ ' + t('offline') : (MODE === 'g1' ? t('live') + ' · ' : '') + t('asof') + ' ' + fmtD(d.at) + ' ' + esc(String(d.at).slice(11, 16))}</span></div>
+  const ph = String(s.p || '').replace(/\D/g, '').slice(-10), wa = shopWA(), P = SH && SH.prices || [];
+  if (tab === 'prices' && !P.length) tab = 'bills';
+  const due = d.due, pv = d.ptsVal != null ? d.ptsVal : null;
+  $('#main').innerHTML = `${SH && SH.notice ? `<div class="card" style="background:linear-gradient(90deg,#fef3c7,#fde68a);font-weight:700">📢 ${esc(SH.notice)}</div>` : ''}
+    <div class="card hero"><div class="row"><div><b style="font-size:1.15rem">${esc(d.c.n)}</b><div class="small">${esc(d.c.p || '')}</div></div><span class="live">${offline ? '⚠ ' + t('offline') : (LIVE ? t('live') + ' · ' : '') + t('asof') + ' ' + fmtD(d.at) + ' ' + esc(String(d.at).slice(11, 16))}</span></div>
       <div class="small" style="margin-top:12px">${bal >= 0 ? t('bal') : t('adv')}</div><div class="big">${money(Math.abs(bal))}</div>${bal <= 0 ? `<div>✅ ${t('none')}</div>` : ''}
-      ${d.pts != null ? `<div class="row small" style="margin-top:8px"><span>⭐ ${t('pts')}</span><b>${d.pts}</b></div>` : ''}${d.lim ? `<div class="row small"><span>${t('limit')}</span><span>${money(d.lim)}</span></div>` : ''}</div>
+      ${due && bal > 0 ? `<div style="margin-top:8px;padding:8px 12px;border-radius:12px;font-weight:700;background:${due.late ? 'rgba(225,29,72,.85)' : 'rgba(255,255,255,.2)'}">${due.late ? '⚠ ' + t('late')(fmtD(due.d)) : '📅 ' + t('due')(fmtD(due.d))}${due.promise ? ' · ' + t('promise') : ''}</div>` : ''}
+      ${d.pts != null ? `<div class="row small" style="margin-top:8px"><span>⭐ ${t('pts')}${d.tier ? ` · <b>${esc(d.tier)}</b>` : ''}</span><b>${d.pts}${pv ? ` = ${money(pv)}` : ''}</b></div>` : ''}${d.lim ? `<div class="row small"><span>${t('limit')}</span><span>${money(d.lim)}</span></div>` : ''}</div>
     ${s.u && bal > 0 ? `<div class="card noprint"><b>💳 ${t('payT')}</b><label class="small mut" style="display:block;margin-top:8px">${t('amount')}<input class="amt" id="amt" inputmode="decimal" value="${bal.toFixed(2)}"></label>
-      <div class="pay"><a class="gp" data-a="gp" href="#"><i>G</i>GPay</a><a class="pp" data-a="pp" href="#"><i>Pe</i>PhonePe</a><a class="pt" data-a="pt" href="#"><i>₹</i>Paytm</a><a class="up" data-a="up" href="#"><i>⋯</i>${t('other')}</a></div><div class="small mut" style="margin-top:8px">UPI: ${esc(s.u)}</div></div>` : ''}
-    <div class="card"><div class="tabs noprint"><button type="button" data-t="bills" class="${tab === 'bills' ? 'on' : ''}">🧾 ${t('bills')}</button><button type="button" data-t="hist" class="${tab === 'hist' ? 'on' : ''}">📒 ${t('hist')}</button></div>
-      <div id="tabBody" style="margin-top:10px">${tab === 'bills' ? (bills.length ? bills.slice(0, more ? 999 : 10).map(b => `<details class="bill"><summary><span><b>#${esc(b[0])}</b> <span class="small mut">${fmtD(b[1])} · ${b[4].length} ${t('items')}</span></span><span class="num"><b>${money(b[2])}</b>${b[3] ? `<div class="small bad">${money(b[3])} ${t('credit')}</div>` : ''}</span></summary>
-        <table><tbody>${b[4].map(l => `<tr><td>${esc(l[0])}</td><td class="num mut">${esc(l[1])} ${esc(l[2])}</td><td class="num">${money(l[3])}</td></tr>`).join('')}</tbody></table></details>`).join('') + (!more && bills.length > 10 ? `<button type="button" class="btn" id="bMore" style="width:100%;margin-top:10px">${t('more')} (${bills.length - 10})</button>` : '') : `<p class="mut">${t('noBills')}</p>`)
-      : `<div style="overflow-x:auto"><table><thead><tr><th>${t('date')}</th><th>${t('entry')}</th><th class="num">${t('cr')}</th>${d.hist !== false ? `<th class="num">${t('pd')}</th>` : ''}<th class="num">${t('b')}</th></tr></thead><tbody>
-        ${rows.map(r => `<tr><td class="mut" style="white-space:nowrap">${fmtD(r[0])}</td><td>${esc(r[1])}</td><td class="num">${r[2] ? money(r[2]) : ''}</td>${d.hist !== false ? `<td class="num good">${r[3] ? money(r[3]) : ''}</td>` : ''}<td class="num"><b>${money(r[4])}</b></td></tr>`).join('')}</tbody></table></div>`}</div></div>
-    <div class="tools noprint"><button type="button" class="btn" id="bPrint">🖨 ${t('print')}</button>${dir ? `<a class="btn" href="${esc(dir)}" target="_blank" rel="noopener">📍 ${t('dir')}</a>` : ''}${ph ? `<a class="btn" href="tel:${ph}">📞 ${t('call')}</a><a class="btn" href="https://wa.me/91${ph}" target="_blank" rel="noopener">💬 ${t('wa')}</a>` : ''}${MODE === 'g1' ? `<button type="button" class="btn" id="bRef">↻ ${t('refresh')}</button>` : ''}<button type="button" class="btn" id="bLock">🔒 ${t('lock')}</button></div>
+      <div class="pay"><a class="gp" data-a="gp" href="#"><i>G</i>GPay</a><a class="pp" data-a="pp" href="#"><i>Pe</i>PhonePe</a><a class="pt" data-a="pt" href="#"><i>₹</i>Paytm</a><a class="up" data-a="up" href="#"><i>⋯</i>${t('other')}</a></div><div class="small mut" style="margin-top:8px">UPI: ${esc(s.u)}</div>
+      ${d.paid !== false && wa ? (payOpen ? `<div style="margin-top:10px;display:flex;flex-direction:column;gap:8px"><input class="amt" id="pRef" inputmode="numeric" maxlength="22" placeholder="${esc(t('ref'))}"><button type="button" class="btn pri" id="bPaidGo">✅ ${t('send')}</button></div>` : `<button type="button" class="btn" id="bPaid" style="width:100%;margin-top:10px">✅ ${t('paidQ')}</button>`) : ''}</div>` : ''}
+    ${months.length > 1 ? `<div class="card noprint" style="padding:10px 14px"><select id="mSel" style="width:100%;font:inherit;padding:10px;border-radius:12px;border:2px solid var(--line)"><option value="">${t('all')}</option>${months.map(m => `<option value="${m}" ${m === month ? 'selected' : ''}>${monName(m)}</option>`).join('')}</select></div>` : ''}
+    <div class="card"><div class="tabs noprint"><button type="button" data-t="bills" class="${tab === 'bills' ? 'on' : ''}">🧾 ${t('bills')}</button><button type="button" data-t="hist" class="${tab === 'hist' ? 'on' : ''}">📒 ${t('hist')}</button>${P.length ? `<button type="button" data-t="prices" class="${tab === 'prices' ? 'on' : ''}">🥬 ${t('prices')}</button>` : ''}</div>
+      <div class="printhead" style="display:none"><b>${t('period')} — ${month ? monName(month) : t('all')}</b>${month ? `<div class="small">${t('open')}: ${money(openB)} · ${t('close')}: ${money(closeB)}</div>` : ''}</div>
+      <div id="tabBody" style="margin-top:10px">${tab === 'prices' ? `<input class="amt noprint" id="pq" style="font-size:1rem;font-weight:500" placeholder="${esc(t('pq'))}" value="${esc(pq)}"><div class="list" id="pList" style="margin-top:8px">${priceRows(P)}</div>`
+      : tab === 'bills' ? (bills.length ? bills.slice(0, more || month ? 999 : 10).map((b, i) => `<details class="bill" id="bill_${i}"><summary><span><b>#${esc(b[0])}</b> <span class="small mut">${fmtD(b[1])} · ${b[4].length} ${t('items')}</span></span><span class="num"><b>${money(b[2])}</b>${b[3] ? `<div class="small bad">${money(b[3])} ${t('credit')}</div>` : ''}</span></summary>
+        <table><tbody>${b[4].map(l => `<tr><td>${esc(l[0])}</td><td class="num mut">${esc(l[1])} ${esc(l[2])}</td><td class="num">${money(l[3])}</td></tr>`).join('')}</tbody></table>
+        <div class="row noprint" style="padding:0 12px 10px;justify-content:flex-start">${d.order !== false && wa ? `<button type="button" class="btn" data-again="${i}">🔁 ${t('again')}</button>` : ''}<button type="button" class="btn" data-pb="${i}">🖨 ${t('thisBill')}</button></div></details>`).join('') + (!more && !month && bills.length > 10 ? `<button type="button" class="btn" id="bMore" style="width:100%;margin-top:10px">${t('more')} (${bills.length - 10})</button>` : '') : `<p class="mut">${t('noBills')}</p>`)
+      : `${month ? `<div class="row small" style="padding:4px 0 8px"><span>${t('open')}</span><b>${money(openB)}</b></div>` : ''}<div style="overflow-x:auto"><table><thead><tr><th>${t('date')}</th><th>${t('entry')}</th><th class="num">${t('cr')}</th>${d.hist !== false ? `<th class="num">${t('pd')}</th>` : ''}<th class="num">${t('b')}</th></tr></thead><tbody>
+        ${rows.map(r => `<tr><td class="mut" style="white-space:nowrap">${fmtD(r[0])}</td><td>${esc(rowTxt(r))}</td><td class="num">${r[2] ? money(r[2]) : ''}</td>${d.hist !== false ? `<td class="num good">${r[3] ? money(r[3]) : ''}</td>` : ''}<td class="num"><b>${money(r[4])}</b></td></tr>`).join('')}</tbody></table></div>${month ? `<div class="row small" style="padding:8px 0 0"><span>${t('close')}</span><b>${money(closeB)}</b></div>` : ''}`}</div></div>
+    ${d.order !== false && wa ? `<div class="card noprint"><b>🛒 ${t('orderT')}</b>${d.usual && d.usual.length ? `<button type="button" class="btn" id="bUsual" style="width:100%;margin-top:10px">📋 ${t('usual')} (${d.usual.length})</button>` : ''}
+      <textarea id="oTxt" rows="3" placeholder="${esc(t('writeP'))}" style="width:100%;margin-top:10px;font:inherit;padding:10px;border-radius:12px;border:2px solid var(--line)"></textarea><button type="button" class="btn pri" id="bOrder" style="width:100%;margin-top:8px">💬 ${t('send')}</button></div>` : ''}
+    <div class="tools noprint"><button type="button" class="btn" id="bPrint">🖨 ${t('print')}</button>${dir ? `<a class="btn" href="${esc(dir)}" target="_blank" rel="noopener">📍 ${t('dir')}</a>` : ''}${ph ? `<a class="btn" href="tel:${ph}">📞 ${t('call')}</a>` : ''}${wa ? `<a class="btn" href="https://wa.me/91${wa}" target="_blank" rel="noopener">💬 ${t('wa')}</a>` : ''}${LIVE ? `<button type="button" class="btn" id="bRef">↻ ${t('refresh')}</button>` : ''}${MODE === 'g2' ? '' : `<button type="button" class="btn" id="bLock">🔒 ${t('lock')}</button>`}</div>
     <div class="foot">${[s.n, s.a, s.p].filter(Boolean).map(esc).join(' · ')}</div>`;
   document.querySelectorAll('[data-t]').forEach(b => b.onclick = () => { tab = b.dataset.t; show(); });
   document.querySelectorAll('.pay a').forEach(a => a.onclick = e => { e.preventDefault(); const v = +($('#amt').value || 0); if (!(v > 0)) return $('#amt').focus(); location.href = upi(a.dataset.a, v); });
+  if ($('#bPaid')) $('#bPaid').onclick = () => { payOpen = true; show(); setTimeout(() => $('#pRef') && $('#pRef').focus(), 50); };
+  if ($('#bPaidGo')) $('#bPaidGo').onclick = () => { const r = ($('#pRef').value || '').replace(/\s/g, ''), a = +($('#amt').value || 0); if (!/^[A-Za-z0-9]{8,22}$/.test(r)) return $('#pRef').focus(); waShop(t('paidMsg')(d.c.n, a.toFixed(2), r)); payOpen = false; show(); };
+  if ($('#mSel')) $('#mSel').onchange = e => { month = e.target.value; show(); };
+  if ($('#pq')) $('#pq').oninput = e => { pq = e.target.value; $('#pList').innerHTML = priceRows(P); };
+  document.querySelectorAll('[data-again]').forEach(b => b.onclick = () => { const x = bills[+b.dataset.again]; waShop(t('orderMsg')(d.c.n) + '\n' + x[4].map(l => `• ${l[0]} — ${l[1]} ${l[2]}`).join('\n')); });
+  document.querySelectorAll('[data-pb]').forEach(b => b.onclick = () => { const el = $('#bill_' + b.dataset.pb); el.open = true; document.body.classList.add('one'); el.classList.add('only'); window.print(); setTimeout(() => { document.body.classList.remove('one'); el.classList.remove('only'); }, 500); });
+  if ($('#bUsual')) $('#bUsual').onclick = () => waShop(t('orderMsg')(d.c.n) + '\n' + d.usual.map(u => `• ${u[0]} — ${u[1]} ${u[2]}`).join('\n'));
+  if ($('#bOrder')) $('#bOrder').onclick = () => { const v = ($('#oTxt').value || '').trim(); if (!v) return $('#oTxt').focus(); waShop(t('orderMsg')(d.c.n) + '\n' + v); };
   $('#bPrint').onclick = () => { const tb = tab; tab = 'hist'; show(); setTimeout(() => { window.print(); tab = tb; show(); }, 50); };
   if ($('#bRef')) $('#bRef').onclick = refresh;
   if ($('#bMore')) $('#bMore').onclick = () => { more = true; show(); };
-  $('#bLock').onclick = () => { data = null; rkey = null; pinScreen(); };
+  if ($('#bLock')) $('#bLock').onclick = async () => { data = null; rkey = null; SH = null; if (ONCE) await kdb.set(CK, null); pinScreen(); };
+}
+function priceRows(P) {
+  const q = pq.trim().toLowerCase(), L2 = P.filter(p => !q || (p[1] + ' ' + p[2]).toLowerCase().indexOf(q) >= 0);
+  return L2.length ? L2.map(p => `<div class="row" style="padding:8px 0;border-bottom:1px solid var(--line);flex-wrap:nowrap"><span style="font-size:1.5rem">${esc(p[0])}</span><span style="flex:1"><b>${esc(L === 'ta' && p[1] ? p[1] : p[2])}</b>${p[1] ? `<div class="small mut">${esc(L === 'ta' ? p[2] : p[1])}</div>` : ''}</span><b class="good">${money(p[3])}<span class="small mut">/${esc(p[4])}</span></b></div>`).join('') : `<p class="mut">${t('noPrices')}</p>`;
 }
 function setFs(d) { let f = (store.get('pb:fs') || 16) + d; f = Math.max(13, Math.min(22, f)); store.set('pb:fs', f); document.documentElement.style.setProperty('--fs', f + 'px'); }
 $('#aMinus').onclick = () => setFs(-1); $('#aPlus').onclick = () => setFs(1); setFs(0);
 const langLbl = () => { $('#langBtn').textContent = L === 'ta' ? 'English' : 'தமிழ்'; document.documentElement.lang = L; };
 $('#langBtn').onclick = () => { L = L === 'ta' ? 'en' : 'ta'; try { localStorage.setItem('pb:lang', L); } catch (e) {} langLbl(); data ? show() : pinScreen(); };
 window.addEventListener('hashchange', () => location.reload());
-document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && data && MODE === 'g1') refresh(); });
-langLbl(); pinScreen();
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && data && LIVE) refresh(); });
+langLbl();
+(async () => {   // no-PIN link, or a phone that already gave the PIN once
+  try {
+    if (MODE === 'g2') {
+      rkey = await crypto.subtle.importKey('raw', ub(SALT), {name: 'AES-GCM'}, false, ['decrypt']); let ct = null;
+      try { const r = await fetch(API + '/r/' + ID, {cache: 'no-store'}); if (r.status === 404) { store.set(CK, null); return pinScreen(t('off')); } if (r.ok) { ct = await r.text(); store.set(CK, {rec: ID, ct: ct}); } } catch (e) {}
+      if (!ct) { const c = store.get(CK); if (c && c.ct) { ct = c.ct; offline = true; } }
+      if (!ct) return pinScreen(t('net'));
+      data = await openSealed(rkey, ct); show(); loadShop(); if (!offline) fetch(API + '/o/' + ID, {method: 'POST', cache: 'no-store'}).catch(() => {}); return;
+    }
+    if (ONCE) { const k = await kdb.get(CK); if (k && k.k) { rkey = k.k; let ct = null;
+      try { const r = await fetch(API + '/r/' + k.rec, {cache: 'no-store'}); if (r.ok) ct = await r.text(); else if (r.status === 404) { await kdb.set(CK, null); rkey = null; return pinScreen(); } } catch (e) {}
+      if (!ct) { const c = store.get(CK); if (c && c.ct) { ct = c.ct; offline = true; } }
+      if (ct) { data = await openSealed(rkey, ct); const c = store.get(CK) || {}; c.rec = k.rec; c.ct = ct; store.set(CK, c); show(); loadShop(); if (!offline) fetch(API + '/o/' + ID, {method: 'POST', cache: 'no-store'}).catch(() => {}); return; } } }
+  } catch (e) { rkey = null; data = null; if (ONCE) await kdb.set(CK, null); }
+  pinScreen();
+})();
 </script>
 </body>
 </html>
