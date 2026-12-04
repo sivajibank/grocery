@@ -1,0 +1,167 @@
+<!doctype html>
+<html lang="ta">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#166534">
+<meta name="referrer" content="no-referrer">
+<title>Passbook · கணக்குப் புத்தகம்</title>
+<style>
+:root{--g:#16a34a;--g2:#15803d;--o:#f59e0b;--r:#e11d48;--ink:#1c1917;--mut:#78716c;--bg:#fff7ed;--card:#fff;--line:#f1e4cf;--fs:16px}
+*{box-sizing:border-box}html{font-size:var(--fs)}
+body{margin:0;font-family:'Nirmala UI','Noto Sans Tamil','Segoe UI',Roboto,system-ui,sans-serif;color:var(--ink);background:var(--bg);background-image:radial-gradient(circle at 0 0,#fde68a 0,transparent 40%),radial-gradient(circle at 100% 30%,#fbcfe8 0,transparent 35%),radial-gradient(circle at 0 90%,#bbf7d0 0,transparent 40%);background-attachment:fixed;min-height:100vh}
+header{position:sticky;top:0;z-index:5;background:linear-gradient(120deg,#16a34a,#84cc16 45%,#f59e0b 80%,#ef4444);color:#fff;padding:12px 16px;display:flex;align-items:center;gap:10px;box-shadow:0 6px 20px -10px rgba(0,0,0,.4)}
+header .t{flex:1;min-width:0}header b{display:block;font-size:1.1rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}header span{font-size:.78rem;opacity:.9}
+.hb{background:rgba(255,255,255,.2);border:1px solid rgba(255,255,255,.35);color:#fff;border-radius:10px;height:36px;min-width:36px;padding:0 10px;font:inherit;font-size:.85rem;cursor:pointer}
+main{max-width:640px;margin:0 auto;padding:14px 14px 60px;display:flex;flex-direction:column;gap:14px}
+.card{background:var(--card);border-radius:20px;padding:16px;box-shadow:0 8px 24px -14px rgba(124,45,18,.35)}
+.hero{background:linear-gradient(135deg,#166534,#15803d 50%,#65a30d);color:#fff;position:relative;overflow:hidden}
+.hero:after{content:'';position:absolute;right:-50px;top:-60px;width:200px;height:200px;border-radius:50%;background:rgba(255,255,255,.12)}
+.hero .big{font-size:2.3rem;font-weight:800;margin:4px 0}.hero .small{opacity:.9}
+.row{display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap}
+.small{font-size:.82rem}.mut{color:var(--mut)}.good{color:var(--g2)}.bad{color:var(--r)}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;border:0;border-radius:14px;padding:12px 16px;font:inherit;font-weight:700;cursor:pointer;text-decoration:none;background:#f5f5f4;color:var(--ink)}
+.btn.pri{background:linear-gradient(90deg,#16a34a,#22c55e);color:#fff}
+.pay{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;margin-top:10px}
+.pay a{display:flex;align-items:center;gap:10px;padding:12px;border-radius:16px;text-decoration:none;color:#fff;font-weight:800;box-shadow:0 6px 14px -8px rgba(0,0,0,.4)}
+.pay a i{font-style:normal;width:34px;height:34px;border-radius:10px;background:rgba(255,255,255,.25);display:grid;place-items:center;font-size:1.1rem}
+.gp{background:linear-gradient(135deg,#1a73e8,#34a853)}.pp{background:linear-gradient(135deg,#5f259f,#7b3fe4)}.pt{background:linear-gradient(135deg,#00b9f1,#002e6e)}.up{background:linear-gradient(135deg,#f97316,#ea580c)}
+input.amt{width:100%;font:inherit;font-size:1.3rem;font-weight:800;padding:10px 12px;border:2px solid var(--line);border-radius:14px}
+table{width:100%;border-collapse:collapse}td,th{padding:8px 6px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top;font-size:.9rem}th{font-size:.75rem;color:var(--mut);text-transform:uppercase;letter-spacing:.5px}.num{text-align:right;white-space:nowrap}
+.bill{border:1px solid var(--line);border-radius:14px;margin-top:8px;overflow:hidden}.bill summary{padding:10px 12px;cursor:pointer;display:flex;justify-content:space-between;gap:8px;list-style:none}.bill summary::-webkit-details-marker{display:none}.bill table{margin:0 0 6px}
+.tabs{display:flex;gap:6px;background:#f5f5f4;border-radius:14px;padding:4px}.tabs button{flex:1;border:0;background:transparent;border-radius:10px;padding:9px;font:inherit;font-weight:700;color:var(--mut);cursor:pointer}.tabs button.on{background:#fff;color:var(--g2);box-shadow:0 2px 6px rgba(0,0,0,.08)}
+.tools{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}
+.pin{text-align:center}.dots{display:flex;justify-content:center;gap:12px;margin:16px 0}.dots i{width:16px;height:16px;border-radius:50%;border:2px solid var(--g2)}.dots i.f{background:var(--g2)}
+.pad{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;max-width:300px;margin:0 auto}.pad button{height:58px;border-radius:18px;border:0;background:#fff;font:inherit;font-size:1.4rem;font-weight:700;box-shadow:0 4px 12px -6px rgba(0,0,0,.25);cursor:pointer}.pad button:active{transform:scale(.96)}
+.msg{min-height:1.4em;margin-top:8px;font-weight:700}
+.shake{animation:sh .4s}@keyframes sh{20%,60%{transform:translateX(-8px)}40%,80%{transform:translateX(8px)}}
+.live{display:inline-flex;align-items:center;gap:6px;font-size:.78rem;font-weight:700;padding:4px 10px;border-radius:20px;background:rgba(255,255,255,.2)}.live:before{content:'';width:8px;height:8px;border-radius:50%;background:#bef264}
+.foot{text-align:center;font-size:.78rem;color:var(--mut)}
+@media print{header,.noprint,.pay,.tabs,.tools{display:none!important}body{background:#fff}.card{box-shadow:none;border:1px solid #ddd}.hero{background:#fff;color:#000}.bill{break-inside:avoid}details{display:block}details>*{display:block}}
+</style>
+</head>
+<body>
+<header><div class="t"><b id="shop">Passbook</b><span id="shopSub">கணக்குப் புத்தகம்</span></div><button class="hb noprint" id="aMinus" aria-label="Smaller text">A−</button><button class="hb noprint" id="aPlus" aria-label="Bigger text">A+</button><button class="hb noprint" id="langBtn">English</button></header>
+<main id="main"></main>
+<script>
+'use strict';
+const $ = s => document.querySelector(s);
+const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'})[c]);
+const T = {
+  en: {pin: 'Enter your 6-digit PIN', pinHelp: 'Given by the shop (often the last 6 digits of your phone number)', wrong: 'Wrong PIN', left: n => `${n} tries left`, wait: s => `Too many wrong PINs. Try again in ${s}`, locked: 'This passbook is locked. Ask the shop for a new link.', off: 'This passbook link was switched off by the shop.', bad: 'This link is not complete. Ask the shop to send it again.', offline: 'No internet — showing the last saved copy', net: 'No internet. Connect and try again.', bal: 'Balance to pay', none: 'Nothing to pay. Thank you!', adv: 'Advance with the shop', asof: 'Updated', pts: 'Loyalty points', limit: 'Credit limit', payT: 'Pay now', amount: 'Amount ₹', other: 'Other UPI', bills: 'Bills', hist: 'History', date: 'Date', entry: 'Entry', cr: 'Bill', pd: 'Paid', b: 'Balance', print: 'Print / PDF', dir: 'Directions', call: 'Call shop', wa: 'WhatsApp', lock: 'Lock', refresh: 'Refresh', live: 'Live', noBills: 'No bills yet', items: 'items', credit: 'on credit', opening: 'Checking…', clear: 'Clear', old: 'This is an old passbook link. Ask the shop for a new one.', more: 'Show older bills'},
+  ta: {pin: 'உங்கள் 6 இலக்க PIN-ஐ உள்ளிடவும்', pinHelp: 'கடை கொடுத்தது (பெரும்பாலும் உங்கள் போன் எண்ணின் கடைசி 6 இலக்கங்கள்)', wrong: 'தவறான PIN', left: n => `இன்னும் ${n} முறை`, wait: s => `பல தவறான முயற்சிகள். ${s} கழித்து முயற்சிக்கவும்`, locked: 'இந்த பாஸ்புக் பூட்டப்பட்டது. கடையில் புதிய இணைப்பு கேளுங்கள்.', off: 'இந்த இணைப்பை கடை நிறுத்திவிட்டது.', bad: 'இணைப்பு முழுமையாக இல்லை. கடையில் மீண்டும் அனுப்பச் சொல்லுங்கள்.', offline: 'இணையம் இல்லை — கடைசியாக சேமித்தது', net: 'இணையம் இல்லை. இணைத்து மீண்டும் முயற்சிக்கவும்.', bal: 'செலுத்த வேண்டிய தொகை', none: 'பாக்கி இல்லை. நன்றி!', adv: 'கடையில் முன்பணம்', asof: 'புதுப்பித்தது', pts: 'புள்ளிகள்', limit: 'கடன் வரம்பு', payT: 'இப்போதே செலுத்துங்கள்', amount: 'தொகை ₹', other: 'மற்ற UPI', bills: 'பில்கள்', hist: 'வரலாறு', date: 'தேதி', entry: 'விவரம்', cr: 'பில்', pd: 'செலுத்தியது', b: 'பாக்கி', print: 'அச்சு / PDF', dir: 'வழி', call: 'கடைக்கு அழைக்க', wa: 'வாட்ஸ்அப்', lock: 'பூட்டு', refresh: 'புதுப்பி', live: 'நேரலை', noBills: 'பில்கள் இல்லை', items: 'பொருட்கள்', credit: 'கடனில்', opening: 'சரிபார்க்கிறது…', clear: 'அழி', old: 'இது பழைய இணைப்பு. கடையில் புதியது கேளுங்கள்.', more: 'பழைய பில்கள்'}
+};
+let L = (() => { try { return localStorage.getItem('pb:lang') || 'ta'; } catch (e) { return 'ta'; } })();
+const t = k => T[L][k];
+const money = n => '₹' + (+n || 0).toLocaleString('en-IN', {minimumFractionDigits: 2, maximumFractionDigits: 2});
+const fmtD = d => { if (!d) return ''; const x = new Date(String(d).slice(0, 10) + 'T00:00:00'); return x.toLocaleDateString(L === 'ta' ? 'ta-IN' : 'en-IN', {day: '2-digit', month: 'short', year: 'numeric'}); };
+const ub = s => { s = s.replace(/-/g, '+').replace(/_/g, '/'); while (s.length % 4) s += '='; const b = atob(s), u = new Uint8Array(b.length); for (let i = 0; i < b.length; i++) u[i] = b.charCodeAt(i); return u; };
+const eb = u => { let s = ''; u.forEach(x => s += String.fromCharCode(x)); return btoa(s).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''); };
+async function readAll(st) { const r = st.getReader(), parts = []; let n = 0; for (;;) { const x = await r.read(); if (x.done) break; parts.push(x.value); n += x.value.length; } const o = new Uint8Array(n); let p = 0; parts.forEach(a => { o.set(a, p); p += a.length; }); return o; }
+async function openSealed(key, s) {
+  const p = s.split('.'), pt = new Uint8Array(await crypto.subtle.decrypt({name: 'AES-GCM', iv: ub(p[0])}, key, ub(p[1]))), body = pt.subarray(1);
+  return JSON.parse(pt[0] ? new TextDecoder().decode(await readAll(new ReadableStream({start(c) { c.enqueue(body); c.close(); }}).pipeThrough(new DecompressionStream('gzip')))) : new TextDecoder().decode(body));
+}
+async function pinParts(pin, salt) {
+  const base = await crypto.subtle.importKey('raw', new TextEncoder().encode(pin), 'PBKDF2', false, ['deriveBits']);
+  const bits = new Uint8Array(await crypto.subtle.deriveBits({name: 'PBKDF2', salt: ub(salt), iterations: 200000, hash: 'SHA-256'}, base, 512));
+  return {v: eb(new Uint8Array(await crypto.subtle.digest('SHA-256', bits.slice(0, 32)))), wrap: await crypto.subtle.importKey('raw', bits.slice(32), {name: 'AES-GCM'}, false, ['decrypt'])};
+}
+async function unwrapRK(wk, wrap) { const p = wk.split('.'); const raw = await crypto.subtle.decrypt({name: 'AES-GCM', iv: ub(p[0])}, wrap, ub(p[1])); return crypto.subtle.importKey('raw', raw, {name: 'AES-GCM'}, false, ['decrypt']); }
+
+const Q = new URLSearchParams(location.search), API = (Q.get('u') || '').replace(/\/+$/, ''), H = location.hash.replace(/^#/, '').split('.');
+const MODE = H[0] === 'g1' && H.length === 3 && /^https:\/\//.test(API) ? 'g1' : H[0] === 'p1' && H.length === 4 ? 'p1' : H[0] === 'l1' ? 'old' : 'bad';
+const ID = H[1] || '', SALT = H[2] || '', CK = 'pb:' + ID;
+const store = {get(k) { try { return JSON.parse(localStorage.getItem(k) || 'null'); } catch (e) { return null; } }, set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }};
+let data = null, pin = '', busy = false, rkey = null, offline = false, tab = 'bills', more = false;
+
+function fmtWait(s) { const m = Math.ceil(s / 60); return m >= 60 ? Math.round(m / 60) + (L === 'ta' ? ' மணி நேரம்' : ' hour(s)') : m + (L === 'ta' ? ' நிமிடம்' : ' min'); }
+function pinScreen(msg, cls) {
+  if (MODE === 'bad' || MODE === 'old') { $('#main').innerHTML = `<div class="card"><b class="bad">${t(MODE === 'old' ? 'old' : 'bad')}</b></div>`; return; }
+  const st = store.get(CK + ':lock'); if (st && st.until > Date.now() && !msg) msg = t('wait')(fmtWait((st.until - Date.now()) / 1000));
+  if (st && st.dead) msg = t('locked');
+  $('#main').innerHTML = `<div class="card pin ${cls || ''}"><div style="font-size:2.4rem">🔐</div><b>${t('pin')}</b><div class="small mut">${t('pinHelp')}</div>
+    <div class="dots">${[0, 1, 2, 3, 4, 5].map(i => `<i class="${i < pin.length ? 'f' : ''}"></i>`).join('')}</div>
+    <div class="pad">${[1, 2, 3, 4, 5, 6, 7, 8, 9].map(n => `<button type="button" data-k="${n}">${n}</button>`).join('')}<button type="button" data-k="c" style="font-size:1rem">${t('clear')}</button><button type="button" data-k="0">0</button><button type="button" data-k="b" aria-label="Back">⌫</button></div>
+    <div class="msg ${msg ? 'bad' : ''}" role="alert">${busy ? t('opening') : esc(msg || '')}</div></div>`;
+  document.querySelectorAll('.pad button').forEach(b => b.onclick = () => key(b.dataset.k));
+}
+function key(k) {
+  if (busy) return;
+  if (k === 'b') pin = pin.slice(0, -1); else if (k === 'c') pin = ''; else if (pin.length < 6) pin += k;
+  pinScreen();
+  if (pin.length === 6) tryPin();
+}
+document.addEventListener('keydown', e => { if (data || busy) return; if (/^\d$/.test(e.key)) key(e.key); else if (e.key === 'Backspace') key('b'); });
+async function tryPin() {
+  busy = true; pinScreen();
+  const p = pin; pin = '';
+  try {
+    if (MODE === 'p1') { data = await openP1(p); busy = false; return show(); }
+    const P = await pinParts(p, SALT);
+    let r, j;
+    try { r = await fetch(API + '/k/' + ID, {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({v: P.v}), cache: 'no-store'}); j = await r.json(); }
+    catch (e) {   // offline: open the last saved copy with the PIN
+      const c = store.get(CK); if (!c) throw new Error(t('net'));
+      try { rkey = await unwrapRK(c.wk, P.wrap); data = await openSealed(rkey, c.ct); offline = true; busy = false; return show(); } catch (x) { throw new Error(t('wrong')); }
+    }
+    if (r.ok) {
+      rkey = await unwrapRK(j.wk, P.wrap); const rr = await fetch(API + '/r/' + j.rec, {cache: 'no-store'}); const ct = await rr.text();
+      data = await openSealed(rkey, ct); store.set(CK, {wk: j.wk, rec: j.rec, ct: ct}); store.set(CK + ':lock', null); offline = false; busy = false; return show();
+    }
+    if (j.error === 'wait') { store.set(CK + ':lock', {until: Date.now() + j.wait * 1000}); throw new Error(t('wait')(fmtWait(j.wait))); }
+    if (j.error === 'locked') { store.set(CK + ':lock', {dead: 1}); throw new Error(t('locked')); }
+    if (j.error === 'off') { localStorage.removeItem(CK); throw new Error(t('off')); }
+    if (j.error === 'wrong') { if (j.wait) store.set(CK + ':lock', {until: Date.now() + j.wait * 1000}); throw new Error(t('wrong') + (j.wait ? ' · ' + t('wait')(fmtWait(j.wait)) : ' · ' + t('left')(j.left))); }
+    throw new Error(j.error || 'Error');
+  } catch (e) { busy = false; pinScreen(e.message, 'shake'); }
+}
+async function openP1(p) {   // older link that carries a saved copy
+  const base = await crypto.subtle.importKey('raw', new TextEncoder().encode(p), 'PBKDF2', false, ['deriveKey']);
+  const key = await crypto.subtle.deriveKey({name: 'PBKDF2', salt: ub(H[1]), iterations: 250000, hash: 'SHA-256'}, base, {name: 'AES-GCM', length: 256}, false, ['decrypt']);
+  try { return await openSealed(key, H[2] + '.' + H[3]); } catch (e) { throw new Error(t('wrong')); }
+}
+async function refresh() {
+  if (MODE !== 'g1' || !rkey) return;
+  try { const c = store.get(CK); const rr = await fetch(API + '/r/' + c.rec, {cache: 'no-store'}); if (!rr.ok) throw 0; const ct = await rr.text(); data = await openSealed(rkey, ct); c.ct = ct; store.set(CK, c); offline = false; show(); } catch (e) { offline = true; show(); }
+}
+function upi(app, amt) {
+  const s = data.s, q = `pa=${encodeURIComponent(s.u)}&pn=${encodeURIComponent(s.n || '')}&am=${(+amt).toFixed(2)}&cu=INR&tn=${encodeURIComponent('Passbook ' + (data.c.n || ''))}`;
+  const ios = /iPhone|iPad/.test(navigator.userAgent);
+  return {gp: (ios ? 'gpay://upi/pay?' : 'tez://upi/pay?') + q, pp: 'phonepe://pay?' + q, pt: 'paytmmp://pay?' + q, up: 'upi://pay?' + q}[app];
+}
+function show() {
+  const d = data, s = d.s || {}, bal = +d.bal || 0;
+  $('#shop').textContent = (L === 'ta' && s.t) || s.n || 'Passbook'; $('#shopSub').textContent = L === 'ta' ? (s.n || 'கணக்குப் புத்தகம்') : 'Account passbook';
+  const rows = (d.rows || []).slice().reverse(), bills = (d.bills || []).slice().reverse();
+  const dir = s.m || (s.a ? 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(s.n + ' ' + s.a) : '');
+  const ph = String(s.p || '').replace(/\D/g, '').slice(-10);
+  $('#main').innerHTML = `<div class="card hero"><div class="row"><div><b style="font-size:1.15rem">${esc(d.c.n)}</b><div class="small">${esc(d.c.p || '')}</div></div><span class="live">${offline ? '⚠ ' + t('offline') : (MODE === 'g1' ? t('live') + ' · ' : '') + t('asof') + ' ' + fmtD(d.at) + ' ' + esc(String(d.at).slice(11, 16))}</span></div>
+      <div class="small" style="margin-top:12px">${bal >= 0 ? t('bal') : t('adv')}</div><div class="big">${money(Math.abs(bal))}</div>${bal <= 0 ? `<div>✅ ${t('none')}</div>` : ''}
+      ${d.pts != null ? `<div class="row small" style="margin-top:8px"><span>⭐ ${t('pts')}</span><b>${d.pts}</b></div>` : ''}${d.lim ? `<div class="row small"><span>${t('limit')}</span><span>${money(d.lim)}</span></div>` : ''}</div>
+    ${s.u && bal > 0 ? `<div class="card noprint"><b>💳 ${t('payT')}</b><label class="small mut" style="display:block;margin-top:8px">${t('amount')}<input class="amt" id="amt" inputmode="decimal" value="${bal.toFixed(2)}"></label>
+      <div class="pay"><a class="gp" data-a="gp" href="#"><i>G</i>GPay</a><a class="pp" data-a="pp" href="#"><i>Pe</i>PhonePe</a><a class="pt" data-a="pt" href="#"><i>₹</i>Paytm</a><a class="up" data-a="up" href="#"><i>⋯</i>${t('other')}</a></div><div class="small mut" style="margin-top:8px">UPI: ${esc(s.u)}</div></div>` : ''}
+    <div class="card"><div class="tabs noprint"><button type="button" data-t="bills" class="${tab === 'bills' ? 'on' : ''}">🧾 ${t('bills')}</button><button type="button" data-t="hist" class="${tab === 'hist' ? 'on' : ''}">📒 ${t('hist')}</button></div>
+      <div id="tabBody" style="margin-top:10px">${tab === 'bills' ? (bills.length ? bills.slice(0, more ? 999 : 10).map(b => `<details class="bill"><summary><span><b>#${esc(b[0])}</b> <span class="small mut">${fmtD(b[1])} · ${b[4].length} ${t('items')}</span></span><span class="num"><b>${money(b[2])}</b>${b[3] ? `<div class="small bad">${money(b[3])} ${t('credit')}</div>` : ''}</span></summary>
+        <table><tbody>${b[4].map(l => `<tr><td>${esc(l[0])}</td><td class="num mut">${esc(l[1])} ${esc(l[2])}</td><td class="num">${money(l[3])}</td></tr>`).join('')}</tbody></table></details>`).join('') + (!more && bills.length > 10 ? `<button type="button" class="btn" id="bMore" style="width:100%;margin-top:10px">${t('more')} (${bills.length - 10})</button>` : '') : `<p class="mut">${t('noBills')}</p>`)
+      : `<div style="overflow-x:auto"><table><thead><tr><th>${t('date')}</th><th>${t('entry')}</th><th class="num">${t('cr')}</th>${d.hist !== false ? `<th class="num">${t('pd')}</th>` : ''}<th class="num">${t('b')}</th></tr></thead><tbody>
+        ${rows.map(r => `<tr><td class="mut" style="white-space:nowrap">${fmtD(r[0])}</td><td>${esc(r[1])}</td><td class="num">${r[2] ? money(r[2]) : ''}</td>${d.hist !== false ? `<td class="num good">${r[3] ? money(r[3]) : ''}</td>` : ''}<td class="num"><b>${money(r[4])}</b></td></tr>`).join('')}</tbody></table></div>`}</div></div>
+    <div class="tools noprint"><button type="button" class="btn" id="bPrint">🖨 ${t('print')}</button>${dir ? `<a class="btn" href="${esc(dir)}" target="_blank" rel="noopener">📍 ${t('dir')}</a>` : ''}${ph ? `<a class="btn" href="tel:${ph}">📞 ${t('call')}</a><a class="btn" href="https://wa.me/91${ph}" target="_blank" rel="noopener">💬 ${t('wa')}</a>` : ''}${MODE === 'g1' ? `<button type="button" class="btn" id="bRef">↻ ${t('refresh')}</button>` : ''}<button type="button" class="btn" id="bLock">🔒 ${t('lock')}</button></div>
+    <div class="foot">${[s.n, s.a, s.p].filter(Boolean).map(esc).join(' · ')}</div>`;
+  document.querySelectorAll('[data-t]').forEach(b => b.onclick = () => { tab = b.dataset.t; show(); });
+  document.querySelectorAll('.pay a').forEach(a => a.onclick = e => { e.preventDefault(); const v = +($('#amt').value || 0); if (!(v > 0)) return $('#amt').focus(); location.href = upi(a.dataset.a, v); });
+  $('#bPrint').onclick = () => { const tb = tab; tab = 'hist'; show(); setTimeout(() => { window.print(); tab = tb; show(); }, 50); };
+  if ($('#bRef')) $('#bRef').onclick = refresh;
+  if ($('#bMore')) $('#bMore').onclick = () => { more = true; show(); };
+  $('#bLock').onclick = () => { data = null; rkey = null; pinScreen(); };
+}
+function setFs(d) { let f = (store.get('pb:fs') || 16) + d; f = Math.max(13, Math.min(22, f)); store.set('pb:fs', f); document.documentElement.style.setProperty('--fs', f + 'px'); }
+$('#aMinus').onclick = () => setFs(-1); $('#aPlus').onclick = () => setFs(1); setFs(0);
+const langLbl = () => { $('#langBtn').textContent = L === 'ta' ? 'English' : 'தமிழ்'; document.documentElement.lang = L; };
+$('#langBtn').onclick = () => { L = L === 'ta' ? 'en' : 'ta'; try { localStorage.setItem('pb:lang', L); } catch (e) {} langLbl(); data ? show() : pinScreen(); };
+window.addEventListener('hashchange', () => location.reload());
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && data && MODE === 'g1') refresh(); });
+langLbl(); pinScreen();
+</script>
+</body>
+</html>
