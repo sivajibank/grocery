@@ -6,6 +6,11 @@
 <meta name="theme-color" content="#14532d">
 <meta name="referrer" content="no-referrer">
 <meta name="robots" content="noindex">
+<link rel="manifest" href="owner.webmanifest">
+<link rel="apple-touch-icon" href="owner-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Owner View">
 <title>Owner View · உரிமையாளர்</title>
 <style>
 :root{--bg:#f4f7f2;--card:#fff;--ink:#14201a;--mut:#6b7a70;--line:#e3ebe4;--g:#16a34a;--g2:#15803d;--o:#ea580c;--r:#e11d48;--b:#2563eb;--p:#7c3aed;--sh:0 10px 26px -16px rgba(20,83,45,.45)}
@@ -98,7 +103,7 @@ async function unlock(pc) {
     const P = await pinParts(pc, LK.s); let r, j;
     try { r = await fetch(API + '/k/' + LK.id, {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({v: P.v}), cache: 'no-store'}); j = await r.json(); }
     catch (e) { const c = store.get(CK); if (!c) throw new Error(t('net')); try { rkey = await unwrapRK(c.wk, P.wrap); D = await openSealed(rkey, c.ct); offline = true; return opened(); } catch (x) { throw new Error(t('wrong')); } }
-    if (r.ok) { rkey = await unwrapRK(j.wk, P.wrap); store.set(CK, {wk: j.wk, rec: j.rec, ct: (store.get(CK) || {}).ct || ''}); await pull(); return opened(); }
+    if (r.ok) { rkey = await unwrapRK(j.wk, P.wrap); store.set(CK, {wk: j.wk, rec: j.rec, ct: (store.get(CK) || {}).ct || ''}); try { await pull(); } catch (e) { if (e.off) { gone(); return; } throw e; } return opened(); }
     if (j.error === 'wait') throw new Error(t('wait')(fmtWait(j.wait)));
     if (j.error === 'locked') throw new Error(t('locked'));
     if (j.error === 'off') { store.set(CK, null); await idb.set(CK + ':bio', null); await idb.set(CK + ':stay', null); throw new Error(t('off')); }
@@ -107,20 +112,20 @@ async function unlock(pc) {
   } catch (e) { pcScreen(e.message); }
 }
 async function pull() {
-  const c = store.get(CK); const rr = await fetch(API + '/r/' + c.rec, {cache: 'no-store'}); if (!rr.ok) throw new Error(t('off'));
+  const c = store.get(CK); const rr = await fetch(API + '/r/' + c.rec, {cache: 'no-store'}); if (rr.status === 404) throw Object.assign(new Error(t('off')), {off: 1}); if (!rr.ok) throw new Error('Server ' + rr.status);
   const ct = await rr.text(); D = await openSealed(rkey, ct); c.ct = ct; store.set(CK, c); offline = false;
 }
 async function opened() {
   const stay = store.get('ow:stay') || 0;
   if (stay) await idb.set(CK + ':stay', {k: rkey, until: Date.now() + stay * 3600e3});
   if (await idb.get(CK + ':bio')) await idb.set(CK + ':bio', Object.assign(await idb.get(CK + ':bio'), {k: rkey}));
-  clearInterval(timer); timer = setInterval(async () => { if (document.visibilityState !== 'visible') return; try { await pull(); render(); } catch (e) { offline = true; } }, 120000);
+  clearInterval(timer); timer = setInterval(async () => { if (document.visibilityState !== 'visible') return; try { await pull(); render(); } catch (e) { if (e.off) return gone(); offline = true; } }, 120000);
   render();
 }
-async function refresh() { try { await pull(); } catch (e) { offline = true; } render(); }
+async function refresh() { try { await pull(); } catch (e) { if (e.off) return gone(); offline = true; } render(); }
 async function bioOpen() {
   const b = await idb.get(CK + ':bio'); if (!b || !b.k) return;
-  try { await navigator.credentials.get({publicKey: {challenge: crypto.getRandomValues(new Uint8Array(32)), allowCredentials: [{type: 'public-key', id: b.id}], userVerification: 'required', timeout: 60000}}); rkey = b.k; try { await pull(); } catch (e) { const c = store.get(CK); D = await openSealed(rkey, c.ct); offline = true; } opened(); }
+  try { await navigator.credentials.get({publicKey: {challenge: crypto.getRandomValues(new Uint8Array(32)), allowCredentials: [{type: 'public-key', id: b.id}], userVerification: 'required', timeout: 60000}}); rkey = b.k; try { await pull(); } catch (e) { if (e.off) return gone(); const c = store.get(CK); D = await openSealed(rkey, c.ct); offline = true; } opened(); }
   catch (e) { $('#pm').textContent = t('noBio'); }
 }
 async function bioToggle() {
@@ -134,7 +139,7 @@ async function bioToggle() {
 const tile = (cls, lbl, v, sub, go) => `<div class="k ${cls}" ${go ? `data-go="${go}" style="cursor:pointer"` : ''}><span>${lbl}</span><b>${v}</b>${sub ? `<small>${sub}</small>` : ''}</div>`;
 const bars = (rows, i, cls, lbl) => { const mx = Math.max(1, ...rows.map(r => Math.abs(r[i]))); return `<div class="bars">${rows.map(r => `<div><i class="${cls || ''}" style="height:${Math.max(2, Math.abs(r[i]) / mx * 100)}%" title="${esc(money(r[i]))}"></i>${esc(lbl(r))}</div>`).join('')}</div>`; };
 const ring = (v, g, lbl, c) => { const p = g ? Math.min(100, Math.round(v / g * 100)) : 0; return `<div class="row" style="justify-content:flex-start;gap:12px"><div class="ring" style="--v:${p};--c:${c}"><b>${g ? p + '%' : '—'}</b></div><div><div class="small mut">${lbl}</div><b>${money(v)}</b>${g ? `<div class="small mut">/ ${money(g)}</div>` : ''}</div></div>`; };
-function home() {
+function home_old() {
   const d = D.today, w = D.lastWeek, y = D.yday;
   return `<div class="grid">${tile('k1', t('sales'), money(d.s), `${pct(d.s, w.s) || ''} ${t('vsW')}`)}${tile('k4', t('bills'), d.b, `${t('vsY')}: ${y.b}`)}${tile('k6', t('profit'), money(d.p), pct(d.p, w.p) ? pct(d.p, w.p) + ' ' + t('vsW') : '')}
     ${tile('k2', t('cash'), money(d.cash), `${t('upi')} ${money(d.upi)} · ${t('card')} ${money(d.card)}`)}${tile('k5', t('credit'), money(d.cr), `${t('col')} ${money(d.col)}`, 'dues')}${tile('k3', t('exp'), money(d.ex), d.ret ? `${t('ret')} ${money(d.ret)}` : '')}</div>
@@ -180,13 +185,86 @@ function staffV() {
     ${D.lv !== 'totals' ? `<div class="card"><h3>💎 ${t('bigB')} (≥ ${money(D.bigAmt)})</h3><div class="list">${(D.big || []).map(b => `<div><span><b>#${esc(b[0])}</b> <span class="small mut">${esc(b[1])} ${esc(b[2])}</span></span><span class="small">${esc(b[4])}</span><b>${money(b[3])}</b></div>`).join('') || `<div>${t('none')}</div>`}</div></div>
     <div class="card"><h3>👀 ${t('acts')}</h3><div class="list">${(D.acts || []).slice().reverse().map(a => `<div style="display:block"><div class="row"><b>${esc(a[2])}</b><span class="small mut">${esc(a[0])} · ${esc(a[1] || '')}</span></div>${a[3] ? `<div class="small mut">${esc(a[3])}</div>` : ''}</div>`).join('') || `<div>${t('none')}</div>`}</div></div>` : `<div class="card mut">${t('totals')}</div>`}`;
 }
+Object.assign(W.en, {day: 'Day', today: 'Today', busy: 'Busy hours today', usualL: 'usual', sameTime: 'last week same time', stale: m => `⚠ The shop computer has not sent figures for ${m}. Is the app open there?`, promT: 'Promised to pay today', promM: 'Promise missed', age: 'Credit by age', a0: '0–30 days', a1: '31–60 days', a2: '60+ days', sup: 'You owe suppliers', purM: 'Purchases this month', lastBuy: 'last purchase', cat: 'Profit by category (this month)', margin: 'margin', expH: 'Expenses this month', vsLM: 'last month', retW: 'Returns & wastage (this month)', retN: 'returns', wast: 'Wastage', cLoss: 'Stock count loss', topT: 'Top sellers today', topM: 'Top sellers this month', slow: 'Not sold in 30 days', week: 'Share this week as a picture', weekT: 'This week', custs: 'Customers', bal: 'balance', salesW: 'Sales', gone: 'This phone was switched off in the shop app.'});
+Object.assign(W.ta, {day: 'நாள்', today: 'இன்று', busy: 'இன்றைய பரபரப்பான நேரம்', usualL: 'வழக்கம்', sameTime: 'கடந்த வாரம் இதே நேரம்', stale: m => `⚠ கடை கணினியிலிருந்து ${m} புதிய தகவல் வரவில்லை. செயலி திறந்திருக்கிறதா?`, promT: 'இன்று செலுத்துவதாக சொன்னவர்கள்', promM: 'சொன்ன தேதி தவறியவர்கள்', age: 'கடன் வயது', a0: '0–30 நாள்', a1: '31–60 நாள்', a2: '60+ நாள்', sup: 'சப்ளையர்களுக்கு தர வேண்டியது', purM: 'இந்த மாத கொள்முதல்', lastBuy: 'கடைசி கொள்முதல்', cat: 'வகை வாரியான லாபம் (இந்த மாதம்)', margin: 'லாப %', expH: 'இந்த மாத செலவுகள்', vsLM: 'கடந்த மாதம்', retW: 'திருப்பம் & வீணானது (இந்த மாதம்)', retN: 'திருப்பங்கள்', wast: 'வீணானது', cLoss: 'இருப்பு எண்ணிக்கை இழப்பு', topT: 'இன்று அதிகம் விற்றவை', topM: 'இந்த மாதம் அதிகம் விற்றவை', slow: '30 நாளாக விற்காதவை', week: 'இந்த வாரத்தை படமாகப் பகிர்', weekT: 'இந்த வாரம்', custs: 'வாடிக்கையாளர்கள்', bal: 'பாக்கி', salesW: 'விற்பனை', gone: 'இந்த போன் கடை செயலியில் நிறுத்தப்பட்டது.'});
+let day = '';
+const ageMin = () => { if (!D || !D.at) return 0; const x = new Date(String(D.at).replace(' ', 'T')); return Math.round((Date.now() - x) / 60000); };
+const minTxt = m => m >= 1440 ? Math.round(m / 1440) + (L === 'ta' ? ' நாள்' : ' day(s)') : m >= 60 ? Math.round(m / 60) + (L === 'ta' ? ' மணி நேரம்' : ' hour(s)') : m + (L === 'ta' ? ' நிமிடம்' : ' min');
+function home() {
+  const rows = D.days60 || [], pick = day && rows.find(r => r[0] === day), wk = r => rows.find(x => x[0] === addD(r[0], -7));
+  let d, w, cmpTxt;
+  if (pick) { d = {s: pick[1], b: pick[2], p: pick[3], cash: pick[4], upi: pick[5], card: pick[6], cr: pick[7], col: pick[8], ex: pick[9], ret: pick[10]}; const x = wk(pick); w = x ? {s: x[1], b: x[2], p: x[3]} : {}; cmpTxt = t('vsW'); }
+  else { d = D.today; w = D.lwNow ? {s: D.lwNow.s, b: D.lwNow.b} : D.lastWeek; cmpTxt = D.lwNow ? t('sameTime') : t('vsW'); }
+  const yb = pick ? '' : `${t('vsY')}: ${D.ydNow ? D.ydNow.b : D.yday.b}`;
+  const picker = rows.length ? `<div class="card noprint" style="padding:10px 14px"><select id="daySel" class="f" style="padding:10px"><option value="">📅 ${t('today')}</option>${rows.slice(0, -1).reverse().map(r => `<option value="${r[0]}" ${r[0] === day ? 'selected' : ''}>${new Date(r[0] + 'T00:00:00').toLocaleDateString(L === 'ta' ? 'ta-IN' : 'en-IN', {weekday: 'short', day: '2-digit', month: 'short'})} · ${money(r[1])}</option>`).join('')}</select></div>` : '';
+  const H = D.hours || [], U = D.usual || [], h0 = 6, h1 = 22, mx = Math.max(1, ...H.slice(h0, h1 + 1), ...U.slice(h0, h1 + 1));
+  const busy = !pick && H.length ? `<div class="card"><h3>⏰ ${t('busy')}</h3><div class="bars" style="height:110px">${H.slice(h0, h1 + 1).map((v, i) => `<div title="${h0 + i}:00 · ${esc(money(v))}"><span style="position:relative;width:100%;flex:1;display:flex;align-items:flex-end"><i style="height:${Math.max(2, v / mx * 100)}%;width:100%"></i><b style="position:absolute;left:0;right:0;bottom:${U[h0 + i] / mx * 100}%;border-top:2px dashed var(--o)"></b></span>${(h0 + i) % 3 === 0 ? h0 + i : ''}</div>`).join('')}</div><div class="small mut">▮ ${t('today')} · <span class="warn">┄</span> ${t('usualL')}</div></div>` : '';
+  return `${picker}<div class="grid">${tile('k1', pick ? fmtD(pick[0]) : t('sales'), money(d.s), `${pct(d.s, w.s) || ''} ${cmpTxt}`)}${tile('k4', t('bills'), d.b, pick ? `${pct(d.b, w.b) || ''} ${cmpTxt}` : yb)}${tile('k6', t('profit'), money(d.p), pick && pct(d.p, w.p) ? pct(d.p, w.p) + ' ' + t('vsW') : '')}
+    ${tile('k2', t('cash'), money(d.cash), `${t('upi')} ${money(d.upi)} · ${t('card')} ${money(d.card)}`)}${tile('k5', t('credit'), money(d.cr), `${t('col')} ${money(d.col)}`, 'dues')}${tile('k3', t('exp'), money(d.ex), d.ret ? `${t('ret')} ${money(d.ret)}` : '')}</div>
+    ${busy}
+    <div class="card"><h3>📅 ${t('mtd')}</h3><div class="row"><div><b style="font-size:1.4rem">${money(D.mtd.s)}</b> <span class="small">${pct(D.mtd.s, D.lmtd.s)} ${t('lm')}</span><div class="small mut">${t('profit')}: ${money(D.mtd.p)} · ${D.mtd.b} ${t('bills')}</div></div></div>
+      <div class="grid" style="margin-top:10px">${ring(D.mtd.s, D.goals.s, t('goalS'), '#16a34a')}${ring(D.mtd.p, D.goals.p, t('goalP'), '#7c3aed')}</div></div>
+    <div class="card"><h3>📈 ${t('d7')}</h3>${bars(D.days, 1, '', r => fmtD(r[0]).split(' ')[0])}</div>
+    <div class="grid">${tile('k5', t('dueT'), money(D.dueTot), D.dueN + ' 👤', 'dues')}${tile('k3', t('stv'), money(D.stockVal), `${t('outS')}: ${D.outN}`, 'stock')}${tile('k2', t('low'), D.lowN, `${t('expg')}: ${D.expN}`, 'stock')}${tile('k4', t('bigB'), D.bigN, `${t('acts')}: ${D.actN}`, 'staff')}${D.sup ? tile('k6', t('sup'), money(D.sup.due), D.sup.n + ' 🚚', 'dues') : ''}</div>
+    ${D.closings && D.closings.length ? `<div class="card"><h3>🧮 ${t('clos')}</h3><div class="list">${D.closings.map(c => `<div><span>${fmtD(c[0])}</span><span class="small mut">${t('exp2')} ${money(c[1])} · ${t('cnt')} ${money(c[2])}</span><b class="${Math.abs(c[3]) < 1 ? 'good' : 'bad'}">${c[3] > 0 ? '+' : ''}${money(c[3])}</b></div>`).join('')}</div></div>` : ''}`;
+}
+const addD = (d, n) => { const x = new Date(d + 'T00:00:00'); x.setDate(x.getDate() + n); return x.getFullYear() + '-' + String(x.getMonth() + 1).padStart(2, '0') + '-' + String(x.getDate()).padStart(2, '0'); };
+function promRows(L2, late) { return L2.map(x => { const ph = String(x[3] || '').replace(/\D/g, '').slice(-10); return `<div><span>${x[0] ? `<b>${esc(x[0])}</b>` : '<span class="mut">—</span>'}<div class="small ${late ? 'bad' : 'mut'}">${fmtD(x[2])}</div></span><span style="text-align:right"><b class="bad">${money(x[1])}</b>${ph ? `<div class="row" style="gap:4px;justify-content:flex-end;margin-top:4px"><a class="btn sm" href="tel:${ph}">📞</a><a class="btn sm" target="_blank" rel="noopener" href="https://wa.me/91${ph}?text=${encodeURIComponent(t('remind')(x[0], Math.round(x[1]), D.shop.n))}">💬</a></div>` : ''}</span></div>`; }).join(''); }
+const _duesV0 = duesV;
+duesV = function () {
+  const A = D.age || [[0, 0], [0, 0], [0, 0]], tot = Math.max(1, A[0][0] + A[1][0] + A[2][0]);
+  const ageC = `<div class="card"><h3>⏳ ${t('age')}</h3>${[['a0', '#16a34a'], ['a1', '#ea580c'], ['a2', '#e11d48']].map((x, i) => `<div style="margin:8px 0"><div class="row small"><span>${t(x[0])} · ${A[i][1]}</span><b>${money(A[i][0])}</b></div><div style="height:10px;border-radius:6px;background:var(--line);overflow:hidden"><i style="display:block;height:100%;width:${A[i][0] / tot * 100}%;background:${x[1]}"></i></div></div>`).join('')}</div>`;
+  const prom = (D.promT && D.promT.length ? `<div class="card"><h3>🤝 ${t('promT')}</h3><div class="list">${promRows(D.promT)}</div></div>` : '') + (D.promM && D.promM.length ? `<div class="card"><h3>⚠️ ${t('promM')}</h3><div class="list">${promRows(D.promM, 1)}</div></div>` : '');
+  const S = D.sup, sup = S ? `<div class="card"><div class="row"><h3>🚚 ${t('sup')}</h3><b class="warn">${money(S.due)}</b></div><div class="small mut">${t('purM')}: ${money(S.purM)}</div>${S.list && S.list.length ? `<div class="list" style="margin-top:6px">${S.list.map(x => `<div><span>${esc(x[0])}${x[2] ? `<div class="small mut">${t('lastBuy')} ${fmtD(x[2])}</div>` : ''}</span><b>${money(x[1])}</b></div>`).join('')}</div>` : ''}</div>` : '';
+  return ageC + prom + _duesV0() + sup;
+};
+const _repV0 = repV;
+repV = function () {
+  const C = D.catM || [], E = D.expM || [], R = D.retM, top = (T, h) => T && T.length ? `<div class="card"><h3>${h}</h3><div class="list">${T.map((x, i) => `<div><span>${i + 1}. ${esc(x[0])}</span><span class="small mut">${esc(x[1])} ${esc(x[2])}</span><b>${money(x[3])}</b></div>`).join('')}</div></div>` : '';
+  return `<button type="button" class="btn pri noprint" id="bWeek" style="width:100%">🖼 ${t('week')}</button>` + _repV0()
+    + (C.length ? `<div class="card"><h3>🏷 ${t('cat')}</h3><div class="list">${C.map(x => `<div><span>${esc(x[0])}</span><span class="small mut">${money(x[1])}</span><b class="${x[2] < 0 ? 'bad' : 'good'}">${money(x[2])}</b><span class="chip ${x[3] < 10 ? 'o' : ''}">${x[3]}%</span></div>`).join('')}</div></div>` : '')
+    + `<div class="card"><div class="row"><h3>💸 ${t('expH')}</h3><b>${money(D.expTot || 0)}</b></div><div class="small mut">${t('vsLM')}: ${money(D.expLM || 0)}</div><div class="list">${E.map(x => `<div><span>${esc(x[0])}</span><span class="small mut">${t('vsLM')} ${money(x[2])}</span><b class="${x[1] > x[2] * 1.2 && x[2] > 0 ? 'bad' : ''}">${money(x[1])}</b></div>`).join('') || `<div>${t('none')}</div>`}</div></div>`
+    + (R ? `<div class="card"><h3>↩️ ${t('retW')}</h3><div class="list"><div><span>${t('ret')} · ${R.n} ${t('retN')}</span><b>${money(R.amt)}</b></div><div><span>${t('wast')}</span><b class="bad">${money(R.wast)}</b></div>${R.loss ? `<div><span>${t('cLoss')}</span><b class="bad">${money(R.loss)}</b></div>` : ''}${(D.wastWhy || []).map(x => `<div class="small"><span class="mut">· ${esc(x[0])}</span><span>${money(x[1])}</span></div>`).join('')}</div></div>` : '')
+    + top(D.topT, '🔥 ' + t('topT')) + top(D.topM, '🏆 ' + t('topM'))
+    + (D.slow && D.slow.length ? `<div class="card"><h3>🐢 ${t('slow')}</h3><div class="list">${D.slow.map(x => `<div><span>${esc(x[0])}</span><span class="small mut">${esc(x[1])} ${esc(x[2])}</span><b>${money(x[3])}</b></div>`).join('')}</div></div>` : '');
+};
+const _searchV0 = searchV;
+searchV = function () {
+  const h = _searchV0(), q = sq.trim().toLowerCase(); if (!q || !D.custs) return h;
+  const C = D.custs.filter(c => (c[0] + ' ' + c[1]).toLowerCase().indexOf(q) >= 0).slice(0, 20); if (!C.length) return h;
+  const cc = `<div class="card"><h3>👤 ${t('custs')}</h3><div class="list">${C.map(c => { const ph = String(c[1]).replace(/\D/g, '').slice(-10); return `<div><span><b>${esc(c[0])}</b><div class="small mut">${esc(c[1])}</div></span><span style="text-align:right"><b class="${c[2] > 0 ? 'bad' : 'good'}">${money(c[2])}</b>${ph ? `<div><a class="btn sm" href="tel:${ph}">📞</a></div>` : ''}</span></div>`; }).join('')}</div></div>`;
+  return h.replace('<div id="sres">', '<div id="sres">' + cc).replace(`<div class="card mut">${t('noRes')}</div>`, '');
+};
+async function weekPic() {
+  const days = (D.days60 || []).slice(-7), cv = document.createElement('canvas'), Wd = 1080, Ht = 1350; cv.width = Wd; cv.height = Ht; const c = cv.getContext('2d');
+  const F = '"Segoe UI","Nirmala UI","Noto Sans Tamil",Roboto,sans-serif', E = '"Segoe UI Emoji","Noto Color Emoji","Apple Color Emoji",sans-serif';
+  const rr = (x, y, w, h, r) => { c.beginPath(); c.moveTo(x + r, y); c.arcTo(x + w, y, x + w, y + h, r); c.arcTo(x + w, y + h, x, y + h, r); c.arcTo(x, y + h, x, y, r); c.arcTo(x, y, x + w, y, r); c.closePath(); };
+  c.fillStyle = '#fff7ed'; c.fillRect(0, 0, Wd, Ht);
+  [[0, 0, '#fde68a'], [1, .35, '#fbcfe8'], [0, .8, '#bbf7d0'], [1, 1, '#bae6fd']].forEach(([x, y, col]) => { const g = c.createRadialGradient(x * Wd, y * Ht, 0, x * Wd, y * Ht, 560); g.addColorStop(0, col); g.addColorStop(1, 'rgba(255,247,237,0)'); c.fillStyle = g; c.fillRect(0, 0, Wd, Ht); });
+  const hg = c.createLinearGradient(40, 40, 1040, 300); [[0, '#16a34a'], [.4, '#84cc16'], [.7, '#f59e0b'], [1, '#ef4444']].forEach(([s, col]) => hg.addColorStop(s, col)); rr(40, 40, 1000, 250, 36); c.fillStyle = hg; c.fill();
+  c.fillStyle = '#fff'; c.font = `bold 34px ${F}`; c.fillText((L === 'ta' && D.shop.t) || D.shop.n, 80, 105); c.font = `800 60px ${F}`; c.fillText('📊 ' + t('weekT'), 80, 185);
+  c.font = `bold 28px ${F}`; c.fillText(`${fmtD(days[0] && days[0][0])} – ${fmtD(days.length && days[days.length - 1][0])}`, 80, 245);
+  const sum = i => days.reduce((a, r) => a + (+r[i] || 0), 0), K = [[t('salesW'), money(sum(1)), '#16a34a'], [t('profit'), money(sum(3)), '#7c3aed'], [t('bills'), String(sum(2)), '#2563eb'], [t('col'), money(sum(8)), '#ea580c']];
+  K.forEach((k, i) => { const x = 40 + (i % 2) * 510, y = 320 + Math.floor(i / 2) * 170; rr(x, y, 490, 150, 26); c.fillStyle = '#fff'; c.fill(); c.fillStyle = k[2]; c.fillRect(x, y + 20, 8, 110); c.fillStyle = '#6b7a70'; c.font = `bold 26px ${F}`; c.fillText(k[0], x + 34, y + 56); c.fillStyle = k[2]; c.font = `800 54px ${F}`; c.fillText(k[1], x + 34, y + 120); });
+  rr(40, 670, 1000, 400, 30); c.fillStyle = '#fff'; c.fill(); const mx = Math.max(1, ...days.map(r => r[1])), bw = 100;
+  days.forEach((r, i) => { const x = 110 + i * 130, h = r[1] / mx * 270, g = c.createLinearGradient(0, 1010 - h, 0, 1010); g.addColorStop(0, '#22c55e'); g.addColorStop(1, '#15803d'); rr(x, 1010 - h, bw, Math.max(6, h), 14); c.fillStyle = g; c.fill(); c.fillStyle = '#14201a'; c.font = `bold 22px ${F}`; c.textAlign = 'center'; c.fillText(money(r[1]).replace('₹', '₹'), x + bw / 2, 1000 - h - 10); c.fillStyle = '#6b7a70'; c.fillText(new Date(r[0] + 'T00:00:00').toLocaleDateString(L === 'ta' ? 'ta-IN' : 'en-IN', {weekday: 'short'}), x + bw / 2, 1050); c.textAlign = 'left'; });
+  const T = (D.topM || []).slice(0, 3); if (T.length) { rr(40, 1100, 1000, 200, 30); c.fillStyle = '#fff'; c.fill(); c.fillStyle = '#14201a'; c.font = `bold 28px ${F}`; c.fillText('🏆 ' + t('topM'), 80, 1150); T.forEach((x, i) => { c.font = `bold 26px ${F}`; c.fillStyle = '#14201a'; c.fillText(`${i + 1}. ${x[0]}`, 80, 1200 + i * 38); c.textAlign = 'right'; c.fillStyle = '#15803d'; c.fillText(money(x[3]), 1000, 1200 + i * 38); c.textAlign = 'left'; }); }
+  const blob = await new Promise(r => cv.toBlob(r, 'image/png')), file = new File([blob], 'week-' + (days.length ? days[days.length - 1][0] : 'summary') + '.png', {type: 'image/png'});
+  if (navigator.canShare && navigator.canShare({files: [file]})) { try { await navigator.share({files: [file], title: t('weekT')}); return; } catch (e) { if (e && e.name === 'AbortError') return; } }
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = file.name; document.body.appendChild(a); a.click(); a.remove();
+}
+function gone() { store.set(CK, null); idb.set(CK + ':stay', null); idb.set(CK + ':bio', null); D = null; rkey = null; clearInterval(timer); pcScreen(t('gone')); }
+
 const TABS = [['home', '🏠'], ['search', '🔍'], ['dues', '💰'], ['stock', '📦'], ['rep', '📊'], ['staff', '👥']];
 function render() {
   applyTheme();
   $('#shop').textContent = (L === 'ta' && D.shop.t) || D.shop.n; $('#sub').textContent = (offline ? '⚠ ' + t('offline') + ' · ' : '') + t('upd') + ' ' + fmtD(D.at) + ' ' + String(D.at).slice(11, 16);
   $('#bRef').hidden = false; $('#bMenu').hidden = false; $('#nav').hidden = false;
   $('#nav').innerHTML = TABS.map(x => `<button type="button" data-tab="${x[0]}" class="${tab === x[0] ? 'on' : ''}"><b>${x[1]}</b>${t(x[0])}</button>`).join('');
-  $('#main').innerHTML = ({home: home, search: searchV, dues: duesV, stock: stockV, rep: repV, staff: staffV})[tab]() + `<p class="small mut" style="text-align:center">${t('ago')}</p>`;
+  const am = ageMin(), stale = am > 30 ? `<div class="card" style="background:linear-gradient(90deg,#fef3c7,#fde68a);color:#78350f;font-weight:700">${t('stale')(minTxt(am))}</div>` : '';
+  $('#main').innerHTML = stale + ({home: home, search: searchV, dues: duesV, stock: stockV, rep: repV, staff: staffV})[tab]() + `<p class="small mut" style="text-align:center">${t('ago')}</p>`;
+  if ($('#daySel')) $('#daySel').onchange = e => { day = e.target.value; render(); };
+  if ($('#bWeek')) $('#bWeek').onclick = weekPic;
   document.querySelectorAll('[data-tab]').forEach(b => b.onclick = () => { tab = b.dataset.tab; render(); scrollTo(0, 0); });
   document.querySelectorAll('[data-go]').forEach(b => b.onclick = () => { tab = b.dataset.go; render(); scrollTo(0, 0); });
   const s = $('#sq'); if (s) { s.oninput = () => { sq = s.value; const r = document.createElement('div'); r.innerHTML = searchV(); $('#sres').innerHTML = r.querySelector('#sres').innerHTML; }; if (tab === 'search' && !sq) s.focus(); }
@@ -216,9 +294,10 @@ async function menu() {
 async function lockNow() { D = null; rkey = null; clearInterval(timer); await idb.set(CK + ':stay', null); pcScreen(); }
 $('#bRef').onclick = refresh; $('#bMenu').onclick = menu;
 document.addEventListener('visibilitychange', async () => { if (document.visibilityState === 'hidden' && D && !(store.get('ow:stay') || 0)) setTimeout(() => { if (document.visibilityState === 'hidden') lockNow(); }, 60000); if (document.visibilityState === 'visible' && D) refresh(); });
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
 (async () => {
   applyTheme();
-  if (LK) { const s = await idb.get(CK + ':stay'); if (s && s.k && s.until > Date.now()) { rkey = s.k; try { await pull(); } catch (e) { const c = store.get(CK); if (c && c.ct) { try { D = await openSealed(rkey, c.ct); offline = true; } catch (x) {} } } if (D) return opened(); } }
+  if (LK) { const s = await idb.get(CK + ':stay'); if (s && s.k && s.until > Date.now()) { rkey = s.k; try { await pull(); } catch (e) { if (e.off) return gone(); const c = store.get(CK); if (c && c.ct) { try { D = await openSealed(rkey, c.ct); offline = true; } catch (x) {} } } if (D) return opened(); } }
   pcScreen();
 })();
 </script>
