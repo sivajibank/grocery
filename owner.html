@@ -78,6 +78,17 @@ details summary{cursor:pointer;list-style:none}details summary::-webkit-details-
 @media (prefers-reduced-motion:reduce){*,*:before,*:after{animation:none!important;transition:none!important}}
 @media print{header,nav,.noprint{display:none!important}body{background:#fff;padding:0}.card{box-shadow:none;border:1px solid #ddd;backdrop-filter:none}}
 </style>
+<style id="align100">
+.k{justify-content:flex-start}.k .kh{align-items:flex-start}.k .kh span{flex:1;min-width:0;overflow-wrap:break-word;padding-top:2px}
+.k b{white-space:nowrap;margin-top:8px}.k small{margin-top:auto;padding-top:6px;line-height:1.35}
+@media(max-width:619px){.grid>.k:nth-child(odd):last-child{grid-column:1/-1}}
+.list.sg{display:grid;column-gap:12px}.list.sg>div{display:grid;grid-column:1/-1;grid-template-columns:subgrid;align-items:center}
+.list.sg>div>*{min-width:0}.list.sg>div>:not(:first-child){text-align:right;justify-self:end;white-space:nowrap}
+.list.sg.clos>div>:nth-child(2){text-align:left;justify-self:start;white-space:normal}
+.bars>div{overflow:visible!important}.bars em{white-space:nowrap;font-style:normal;display:block;height:14px;line-height:14px;max-width:100%;overflow:visible;text-align:center}.bars.dense em{font-size:.56rem;letter-spacing:-.2px}
+.rg{display:flex;flex-direction:column;align-items:center;text-align:center;gap:3px}.rg .ring{margin-bottom:6px}
+.seg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin-top:8px}.g2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;margin-top:6px}.g2 select.f{min-width:0!important}
+</style>
 </head>
 <body>
 <header><div class="t"><b id="shop">Owner View</b><span id="sub">உரிமையாளர் பார்வை · read only</span></div><button class="hb noprint" id="bBell" aria-label="Alerts" hidden>🔔<i class="bdg"></i></button><button class="hb noprint" id="bRef" aria-label="Refresh" hidden>↻</button><button class="hb noprint" id="bMenu" aria-label="Menu" hidden>⋯</button></header>
@@ -94,7 +105,7 @@ const W = {
   ta: {pc: 'கடவுச்சொல்லை உள்ளிடவும்', open: 'திற', finger: 'கைரேகை', wrong: 'தவறான கடவுச்சொல்', left: n => `இன்னும் ${n} முறை`, wait: s => `பல தவறான முயற்சிகள். ${s} காத்திருக்கவும்.`, locked: '30 தவறான முயற்சிகள் — பூட்டப்பட்டது. கடை செயலியில் புதிய கடவுச்சொல் அமைக்கவும்.', off: 'இந்த போன் கடை செயலியில் நிறுத்தப்பட்டது.', bad: 'இணைப்பு முழுமையாக இல்லை. QR-ஐ மீண்டும் ஸ்கேன் செய்யவும்.', net: 'இணையம் இல்லை.', offline: 'இணையம் இல்லை — கடைசியாக சேமித்தது', upd: 'புதுப்பித்தது', home: 'முகப்பு', search: 'தேடல்', dues: 'பாக்கி', stock: 'இருப்பு', rep: 'அறிக்கை', staff: 'பணியாளர்', sales: 'இன்றைய விற்பனை', bills: 'பில்கள்', profit: 'லாபம் (மதிப்பீடு)', cash: 'ரொக்கம்', upi: 'UPI', card: 'கார்டு', credit: 'கொடுத்த கடன்', col: 'வசூல்', exp: 'செலவுகள்', ret: 'திருப்பம்', vsW: 'கடந்த வாரம்', vsY: 'நேற்று', mtd: 'இந்த மாதம்', lm: 'கடந்த மாதம் அதே நாட்கள்', goalS: 'விற்பனை இலக்கு', goalP: 'லாப இலக்கு', d7: 'கடந்த 7 நாட்கள்', clos: 'நாள் முடிவு', exp2: 'எதிர்பார்த்தது', cnt: 'எண்ணியது', diff: 'வித்தியாசம்', dueT: 'வாடிக்கையாளர் பாக்கி', stv: 'இருப்பு மதிப்பு', low: 'குறைந்த இருப்பு', expg: '30 நாளில் காலாவதி', outS: 'இருப்பு இல்லை', bigB: 'பெரிய பில்கள்', acts: 'கவனிக்க', sq: 'பில் எண், வாடிக்கையாளர், பொருள்…', noRes: 'எதுவும் இல்லை', callW: 'அழை', waW: 'வாட்ஸ்அப்', lastPay: 'கடைசியாக செலுத்தியது', never: 'செலுத்தவில்லை', m12: 'கடந்த 12 மாதங்கள்', top: 'இந்த மாத முன்னணி வாடிக்கையாளர்கள்', byU: 'கவுண்டர் வாரியாக', menu: 'விருப்பங்கள்', lang: 'English', dark: 'இருண்ட தோற்றம்', stay: 'திறந்தே வை', stay0: 'வெளியேறும்போது பூட்டு', stay1: '1 மணி நேரம்', stay4: '4 மணி நேரம்', bio: 'கைரேகை திறப்பு', bioOn: 'ஆன்', bioOff: 'ஆஃப்', share: 'இன்றைய சுருக்கம் பகிர்', pdf: 'அச்சு / PDF', lock: 'இப்போது பூட்டு', close: 'மூடு', noBio: 'இந்த போனில் கைரேகை இல்லை', none: 'இல்லை 🎉', totals: 'இந்த போனில் மொத்தங்கள் மட்டும்.', items: 'பொருட்கள்', cancelled: 'ரத்து', remind: (n, b, s) => `வணக்கம் ${n}, ${s}-ல் உங்கள் பாக்கி ₹${b}. வசதிப்படும்போது செலுத்தவும். நன்றி!`, ago: '2 நிமிடத்துக்கு ஒருமுறை புதுப்பிக்கும் · பார்வை மட்டும்'}
 };
 const t = k => W[L][k];
-const money = n => '₹' + Math.round(+n || 0).toLocaleString('en-IN');
+const money = n => { const v = Math.round(+n || 0); return (v < 0 ? '-' : '') + '₹' + Math.abs(v).toLocaleString('en-IN'); };
 const fmtD = d => d ? new Date(String(d).slice(0, 10) + 'T00:00:00').toLocaleDateString(L === 'ta' ? 'ta-IN' : 'en-IN', {day: '2-digit', month: 'short'}) : '';
 const pct = (a, b) => !b ? '' : (a >= b ? `<span class="up">▲ ${Math.round((a - b) / Math.abs(b) * 100)}%</span>` : `<span class="dn">▼ ${Math.round((b - a) / Math.abs(b) * 100)}%</span>`);
 const ub = s => { s = s.replace(/-/g, '+').replace(/_/g, '/'); while (s.length % 4) s += '='; const b = atob(s), u = new Uint8Array(b.length); for (let i = 0; i < b.length; i++) u[i] = b.charCodeAt(i); return u; };
@@ -175,17 +186,17 @@ async function bioToggle() {
 }
 const ICO = () => ({[t('sales')]: '📈', [t('bills')]: '🧾', [t('profit')]: '✨', [t('cash')]: '💵', [t('credit')]: '💳', [t('exp')]: '💸', [t('dueT')]: '👥', [t('stv')]: '📦', [t('low')]: '⚠️', [t('bigB')]: '💎', [t('sup')]: '🚚', [t('outS')]: '🚫', [t('expg')]: '⏳', [t('salesW')]: '📈'});
 const tile = (cls, lbl, v, sub, go) => `<div class="k ${cls} anim" ${go ? `data-go="${go}" style="cursor:pointer"` : ''}><div class="kh"><span>${lbl}</span><i class="ic">${ICO()[lbl] || '📅'}</i></div><b data-cnt>${v}</b>${sub ? `<small>${sub}</small>` : ''}</div>`;
-const bars = (rows, i, cls, lbl) => { const mx = Math.max(1, ...rows.map(r => Math.abs(r[i]))); return `<div class="bars">${rows.map((r, n) => `<div><i class="${cls || ''}" style="--i:${n};height:${Math.max(2, Math.abs(r[i]) / mx * 100)}%" title="${esc(money(r[i]))}"></i>${esc(lbl(r))}</div>`).join('')}</div>`; };
-const ring = (v, g, lbl, c) => { const p = g ? Math.max(0, Math.min(100, Math.round(v / g * 100))) : 0; return `<div class="row" style="justify-content:flex-start;gap:12px"><div class="ring" data-v="${p}" style="--c:${c}"><b>${g ? p + '%' : '—'}</b></div><div><div class="small mut">${lbl}</div><b>${money(v)}</b>${g ? `<div class="small mut">/ ${money(g)}</div>` : ''}</div></div>`; };
+const bars = (rows, i, cls, lbl) => { const mx = Math.max(1, ...rows.map(r => Math.abs(r[i]))); return `<div class="bars${rows.length > 8 ? ' dense' : ''}">${rows.map((r, n) => `<div><i class="${cls || ''}" style="--i:${n};height:${Math.max(2, Math.abs(r[i]) / mx * 100)}%" title="${esc(money(r[i]))}"></i><em>${esc(lbl(r)) || '&nbsp;'}</em></div>`).join('')}</div>`; };
+const ring = (v, g, lbl, c) => { const p = g ? Math.max(0, Math.min(100, Math.round(v / g * 100))) : 0; return `<div class="rg"><div class="ring" data-v="${p}" style="--c:${c}"><b>${g ? p + '%' : '—'}</b></div><div class="small mut">${lbl}</div><b>${money(v)}</b><div class="small mut">${g ? '/ ' + money(g) : t('noGoal')}</div></div>`; };
 function home_old() {
   const d = D.today, w = D.lastWeek, y = D.yday;
   return `<div class="grid">${tile('k1', t('sales'), money(d.s), `${pct(d.s, w.s) || ''} ${t('vsW')}`)}${tile('k4', t('bills'), d.b, `${t('vsY')}: ${y.b}`)}${tile('k6', t('profit'), money(d.p), pct(d.p, w.p) ? pct(d.p, w.p) + ' ' + t('vsW') : '')}
     ${tile('k2', t('cash'), money(d.cash), `${t('upi')} ${money(d.upi)} · ${t('card')} ${money(d.card)}`)}${tile('k5', t('credit'), money(d.cr), `${t('col')} ${money(d.col)}`, 'dues')}${tile('k3', t('exp'), money(d.ex), d.ret ? `${t('ret')} ${money(d.ret)}` : '')}</div>
-    <div class="card"><h3>📅 ${t('mtd')}</h3><div class="row"><div><b style="font-size:1.4rem">${money(D.mtd.s)}</b> <span class="small">${pct(D.mtd.s, D.lmtd.s)} ${t('lm')}</span><div class="small mut">${t('profit')}: ${money(D.mtd.p)} · ${D.mtd.b} ${t('bills')}</div></div></div>
+    <div class="card"><h3>📅 ${t('mtd')}</h3><div class="row"><div><b style="font-size:1.4rem">${money(D.mtd.s)}</b><div class="small" style="margin:4px 0 2px">${pct(D.mtd.s, D.lmtd.s)} ${t('lm')}</div><div class="small mut">${t('profit')}: ${money(D.mtd.p)} · ${D.mtd.b} ${t('bills')}</div></div></div>
       <div class="grid" style="margin-top:10px">${ring(D.mtd.s, D.goals.s, t('goalS'), '#16a34a')}${ring(D.mtd.p, D.goals.p, t('goalP'), '#7c3aed')}</div></div>
     <div class="card"><h3>📈 ${t('d7')}</h3>${bars(D.days, 1, '', r => String(+r[0].slice(8)))}</div>
     <div class="grid">${tile('k5', t('dueT'), money(D.dueTot), D.dueN + ' 👤', 'dues')}${tile('k3', t('stv'), money(D.stockVal), `${t('outS')}: ${D.outN}`, 'stock')}${tile('k2', t('low'), D.lowN, `${t('expg')}: ${D.expN}`, 'stock')}${tile('k4', t('bigB'), D.bigN, `${t('acts')}: ${D.actN}`, 'staff')}</div>
-    ${D.closings && D.closings.length ? `<div class="card"><h3>🧮 ${t('clos')}</h3><div class="list">${D.closings.map(c => `<div><span>${fmtD(c[0])}</span><span class="small mut">${t('exp2')} ${money(c[1])} · ${t('cnt')} ${money(c[2])}</span><b class="${Math.abs(c[3]) < 1 ? 'good' : 'bad'}">${c[3] > 0 ? '+' : ''}${money(c[3])}</b></div>`).join('')}</div></div>` : ''}`;
+    ${D.closings && D.closings.length ? `<div class="card"><h3>🧮 ${t('clos')}</h3><div class="list clos">${D.closings.map(c => `<div><span>${fmtD(c[0])}</span><span class="small mut">${t('exp2')} ${money(c[1])} · ${t('cnt')} ${money(c[2])}</span><b class="${Math.abs(c[3]) < 1 ? 'good' : 'bad'}">${c[3] > 0 ? '+' : ''}${money(c[3])}</b></div>`).join('')}</div></div>` : ''}`;
 }
 function searchV() {
   if (D.lv === 'totals') return `<div class="card mut">${t('totals')}</div>`;
@@ -214,7 +225,7 @@ function stockV() {
 function repV() {
   const M = D.months, mn = r => new Date(r[0] + '-01T00:00:00').toLocaleDateString(L === 'ta' ? 'ta-IN' : 'en-IN', {month: 'short'});
   return `<div class="card"><h3>📊 ${t('m12')} — ${t('salesW')}</h3>${bars(M, 1, '', mn)}</div><div class="card"><h3>📊 ${t('m12')} — ${t('profit')}</h3>${bars(M, 2, 'p', mn)}</div>
-    <div class="card"><div class="list">${M.slice().reverse().map(r => `<div><span>${mn(r)} ${r[0].slice(0, 4)}</span><span class="small mut">${r[3]} ${t('bills')}</span><b>${money(r[1])}</b><span class="${r[2] < 0 ? 'bad' : 'good'}">${money(r[2])}</span></div>`).join('')}</div></div>
+    <div class="card"><div class="list">${M.slice().reverse().map(r => `<div><span style="white-space:nowrap">${mn(r)} ${r[0].slice(0, 4)}</span><span class="small mut">${r[3]} ${t('bills')}</span><b>${money(r[1])}</b><span class="${r[2] < 0 ? 'bad' : 'good'}">${money(r[2])}</span></div>`).join('')}</div></div>
     ${D.top && D.top.length ? `<div class="card"><h3>🏆 ${t('top')}</h3><div class="list">${D.top.map(x => `<div><span>${esc(x[0])}</span><b>${money(x[1])}</b></div>`).join('')}</div></div>` : ''}`;
 }
 function staffV() {
@@ -236,15 +247,15 @@ function home() {
   const yb = pick ? '' : `${t('vsY')}: ${D.ydNow ? D.ydNow.b : D.yday.b}`;
   const picker = rows.length ? `<div class="card noprint" style="padding:10px 14px"><select id="daySel" class="f" style="padding:10px"><option value="">📅 ${t('today')}</option>${rows.slice(0, -1).reverse().map(r => `<option value="${r[0]}" ${r[0] === day ? 'selected' : ''}>${new Date(r[0] + 'T00:00:00').toLocaleDateString(L === 'ta' ? 'ta-IN' : 'en-IN', {weekday: 'short', day: '2-digit', month: 'short'})} · ${money(r[1])}</option>`).join('')}</select></div>` : '';
   const H = D.hours || [], U = D.usual || [], h0 = 6, h1 = 22, mx = Math.max(1, ...H.slice(h0, h1 + 1), ...U.slice(h0, h1 + 1));
-  const busy = !pick && H.length ? `<div class="card"><h3>⏰ ${t('busy')}</h3><div class="bars" style="height:110px">${H.slice(h0, h1 + 1).map((v, i) => `<div title="${h0 + i}:00 · ${esc(money(v))}"><span style="position:relative;width:100%;flex:1;display:flex;align-items:flex-end"><i style="height:${Math.max(2, v / mx * 100)}%;width:100%"></i><b style="position:absolute;left:0;right:0;bottom:${U[h0 + i] / mx * 100}%;border-top:2px dashed var(--o)"></b></span>${(h0 + i) % 3 === 0 ? h0 + i : ''}</div>`).join('')}</div><div class="small mut">▮ ${t('today')} · <span class="warn">┄</span> ${t('usualL')}</div></div>` : '';
+  const busy = !pick && H.length ? `<div class="card"><h3>⏰ ${t('busy')}</h3><div class="bars" style="height:110px">${H.slice(h0, h1 + 1).map((v, i) => `<div title="${h0 + i}:00 · ${esc(money(v))}"><span style="position:relative;width:100%;flex:1;display:flex;align-items:flex-end"><i style="height:${Math.max(2, v / mx * 100)}%;width:100%"></i><b style="position:absolute;left:0;right:0;bottom:${U[h0 + i] / mx * 100}%;border-top:2px dashed var(--o)"></b></span><em>${(h0 + i) % 3 === 0 ? h0 + i : '&nbsp;'}</em></div>`).join('')}</div><div class="small mut">▮ ${t('today')} · <span class="warn">┄</span> ${t('usualL')}</div></div>` : '';
   return `${picker}<div class="grid">${tile('k1', pick ? fmtD(pick[0]) : t('sales'), money(d.s), `${pct(d.s, w.s) || ''} ${cmpTxt}`)}${tile('k4', t('bills'), d.b, pick ? `${pct(d.b, w.b) || ''} ${cmpTxt}` : yb)}${tile('k6', t('profit'), money(d.p), pick && pct(d.p, w.p) ? pct(d.p, w.p) + ' ' + t('vsW') : '')}
     ${tile('k2', t('cash'), money(d.cash), `${t('upi')} ${money(d.upi)} · ${t('card')} ${money(d.card)}`)}${tile('k5', t('credit'), money(d.cr), `${t('col')} ${money(d.col)}`, 'dues')}${tile('k3', t('exp'), money(d.ex), d.ret ? `${t('ret')} ${money(d.ret)}` : '')}</div>
     ${busy}
-    <div class="card"><h3>📅 ${t('mtd')}</h3><div class="row"><div><b style="font-size:1.4rem">${money(D.mtd.s)}</b> <span class="small">${pct(D.mtd.s, D.lmtd.s)} ${t('lm')}</span><div class="small mut">${t('profit')}: ${money(D.mtd.p)} · ${D.mtd.b} ${t('bills')}</div></div></div>
+    <div class="card"><h3>📅 ${t('mtd')}</h3><div class="row"><div><b style="font-size:1.4rem">${money(D.mtd.s)}</b><div class="small" style="margin:4px 0 2px">${pct(D.mtd.s, D.lmtd.s)} ${t('lm')}</div><div class="small mut">${t('profit')}: ${money(D.mtd.p)} · ${D.mtd.b} ${t('bills')}</div></div></div>
       <div class="grid" style="margin-top:10px">${ring(D.mtd.s, D.goals.s, t('goalS'), '#16a34a')}${ring(D.mtd.p, D.goals.p, t('goalP'), '#7c3aed')}</div></div>
     <div class="card"><h3>📈 ${t('d7')}</h3>${bars(D.days, 1, '', r => String(+r[0].slice(8)))}</div>
     <div class="grid">${tile('k5', t('dueT'), money(D.dueTot), D.dueN + ' 👤', 'dues')}${tile('k3', t('stv'), money(D.stockVal), `${t('outS')}: ${D.outN}`, 'stock')}${tile('k2', t('low'), D.lowN, `${t('expg')}: ${D.expN}`, 'stock')}${tile('k4', t('bigB'), D.bigN, `${t('acts')}: ${D.actN}`, 'staff')}${D.sup ? tile('k6', t('sup'), money(D.sup.due), D.sup.n + ' 🚚', 'dues') : ''}</div>
-    ${D.closings && D.closings.length ? `<div class="card"><h3>🧮 ${t('clos')}</h3><div class="list">${D.closings.map(c => `<div><span>${fmtD(c[0])}</span><span class="small mut">${t('exp2')} ${money(c[1])} · ${t('cnt')} ${money(c[2])}</span><b class="${Math.abs(c[3]) < 1 ? 'good' : 'bad'}">${c[3] > 0 ? '+' : ''}${money(c[3])}</b></div>`).join('')}</div></div>` : ''}`;
+    ${D.closings && D.closings.length ? `<div class="card"><h3>🧮 ${t('clos')}</h3><div class="list clos">${D.closings.map(c => `<div><span>${fmtD(c[0])}</span><span class="small mut">${t('exp2')} ${money(c[1])} · ${t('cnt')} ${money(c[2])}</span><b class="${Math.abs(c[3]) < 1 ? 'good' : 'bad'}">${c[3] > 0 ? '+' : ''}${money(c[3])}</b></div>`).join('')}</div></div>` : ''}`;
 }
 const addD = (d, n) => { const x = new Date(d + 'T00:00:00'); x.setDate(x.getDate() + n); return x.getFullYear() + '-' + String(x.getMonth() + 1).padStart(2, '0') + '-' + String(x.getDate()).padStart(2, '0'); };
 function promRows(L2, late) { return L2.map(x => { const ph = String(x[3] || '').replace(/\D/g, '').slice(-10); return `<div><span>${x[0] ? `<b>${esc(x[0])}</b>` : '<span class="mut">—</span>'}<div class="small ${late ? 'bad' : 'mut'}">${fmtD(x[2])}</div></span><span style="text-align:right"><b class="bad">${money(x[1])}</b>${ph ? `<div class="row" style="gap:4px;justify-content:flex-end;margin-top:4px"><a class="btn sm" href="tel:${ph}">📞</a><a class="btn sm" target="_blank" rel="noopener" href="https://wa.me/91${ph}?text=${encodeURIComponent(t('remind')(x[0], Math.round(x[1]), D.shop.n))}">💬</a></div>` : ''}</span></div>`; }).join(''); }
@@ -310,7 +321,7 @@ stockV = function () {
   const cats = [...new Set(D.prods.map(p => p[5]).filter(Boolean))].sort();
   return h + `<div class="card"><h3>📦 ${t('allStock')}</h3>
     <input class="f" id="stQ" placeholder="🔍 ${esc(L === 'ta' ? 'பொருளைத் தேடுங்கள்…' : 'Search item…')}" value="${esc(stQ)}" autocomplete="off">
-    <div class="row" style="margin-top:8px;gap:6px;flex-wrap:wrap">${[['all', 'fAll'], ['low', 'fLow'], ['out', 'fOut']].map(x => `<button type="button" class="btn sm ${stF === x[0] ? 'pri' : ''}" data-stf="${x[0]}">${t(x[1])}</button>`).join('')}
+    <div class="seg">${[['all', 'fAll'], ['low', 'fLow'], ['out', 'fOut']].map(x => `<button type="button" class="btn sm ${stF === x[0] ? 'pri' : ''}" data-stf="${x[0]}">${t(x[1])}</button>`).join('')}</div><div class="g2">
       <select id="stCat" class="f" style="flex:1;min-width:140px;padding:8px;font-size:.9rem"><option value="">${t('allCat')}</option>${cats.map(c => `<option ${c === stCat ? 'selected' : ''}>${esc(c)}</option>`).join('')}</select>
       <select id="stSort" class="f" style="flex:1;min-width:140px;padding:8px;font-size:.9rem">${[['name', 'sName'], ['low', 'sLow'], ['val', 'sVal']].map(x => `<option value="${x[0]}" ${stSort === x[0] ? 'selected' : ''}>${t(x[1])}</option>`).join('')}</select></div>
     <div id="stList">${stockRows()}</div></div>`;
@@ -423,7 +434,7 @@ function render() {
   polish();
   document.querySelectorAll('[data-tab]').forEach(b => b.onclick = () => { tab = b.dataset.tab; render(); scrollTo(0, 0); });
   document.querySelectorAll('[data-go]').forEach(b => b.onclick = () => { tab = b.dataset.go; render(); scrollTo(0, 0); });
-  const s = $('#sq'); if (s) { s.oninput = () => { sq = s.value; const r = document.createElement('div'); r.innerHTML = searchV(); $('#sres').innerHTML = r.querySelector('#sres').innerHTML; }; if (tab === 'search' && !sq) s.focus(); }
+  const s = $('#sq'); if (s) { s.oninput = () => { sq = s.value; const r = document.createElement('div'); r.innerHTML = searchV(); $('#sres').innerHTML = r.querySelector('#sres').innerHTML; align(); }; if (tab === 'search' && !sq) s.focus(); }
 }
 function polish() {
   const M = $('#main'); [...M.children].forEach((c, i) => { if (!c.classList.contains('anim')) c.classList.add('anim'); c.style.setProperty('--d', i); });
@@ -474,6 +485,30 @@ if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catc
   if (LK) { const s = await idb.get(CK + ':stay'); if (s && s.k && s.until > Date.now()) { rkey = s.k; try { await pull(); } catch (e) { if (e.off) return gone(); const c = store.get(CK); if (c && c.ct) { try { D = await openSealed(rkey, c.ct); offline = true; } catch (x) {} } } if (D) return opened(); } }
   pcScreen();
 })();
+
+/* v10.0 — precise alignment pass */
+Object.assign(W.en, {noGoal: 'No goal set'}); Object.assign(W.ta, {noGoal: 'இலக்கு அமைக்கவில்லை'});
+function align() {
+  const M = $('#main'); if (!M) return;
+  M.querySelectorAll('.grid').forEach(g => {
+    const K = [...g.children].filter(x => x.classList.contains('k')); if (!K.length) return;
+    K.forEach(k => { const h = k.querySelector('.kh'), b = k.querySelector(':scope>b'); if (h) h.style.minHeight = ''; if (b) b.style.fontSize = ''; });
+    const rows = {}; K.forEach(k => { (rows[k.offsetTop] = rows[k.offsetTop] || []).push(k); });
+    Object.values(rows).forEach(R => {
+      const mh = Math.max(...R.map(k => k.querySelector('.kh').offsetHeight)); R.forEach(k => { k.querySelector('.kh').style.minHeight = mh + 'px'; });
+      let fs = 99; R.forEach(k => { const b = k.querySelector(':scope>b'); if (!b) return; let f = parseFloat(getComputedStyle(b).fontSize); while (b.scrollWidth > b.clientWidth + 1 && f > 13) { f -= 1; b.style.fontSize = f + 'px'; } fs = Math.min(fs, f); });
+      R.forEach(k => { const b = k.querySelector(':scope>b'); if (b) b.style.fontSize = fs + 'px'; });
+    });
+  });
+  M.querySelectorAll('.list').forEach(l => {
+    const R = [...l.children], ns = R.map(r => r.style.display === 'block' ? -1 : r.children.length), n = ns[0];
+    l.classList.remove('sg'); l.style.gridTemplateColumns = '';
+    if (!R.length || n < 3 || ns.some(x => x !== n)) return;
+    l.classList.add('sg'); l.style.gridTemplateColumns = l.classList.contains('clos') ? 'auto minmax(0,1fr) auto' : 'minmax(0,1fr)' + ' auto'.repeat(n - 1);
+  });
+}
+const _polish100 = polish; polish = function () { _polish100.apply(this, arguments); align(); };
+let _alT; addEventListener('resize', () => { clearTimeout(_alT); _alT = setTimeout(align, 120); });
 </script>
 </body>
 </html>
